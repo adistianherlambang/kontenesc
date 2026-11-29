@@ -11,10 +11,12 @@ import {
   CloudOff,
   X,
   Copy,
+  FileDown,
   RefreshCw,
 } from "lucide-react";
 import { LajulBrandDoc, LajulMetrics } from "@/lib/firebase";
 import CopyLajulModal from "@/components/CopyLajulModal";
+import ExportLajulPdfModal from "@/components/ExportLajulPdfModal";
 
 export type LajulStatusView = "all" | "sold" | "nosell";
 
@@ -56,6 +58,7 @@ export default function LajulSidebar({
   onCloseMobile,
 }: LajulSidebarProps) {
   const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
+  const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
 
   const views: {
     id: LajulStatusView;
@@ -195,6 +198,17 @@ export default function LajulSidebar({
                 <Copy className="size-4 shrink-0" />
                 <span className="truncate">Copy Laporan WhatsApp</span>
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onCloseMobile();
+                  setIsPdfModalOpen(true);
+                }}
+                className="nav-item"
+              >
+                <FileDown className="size-4 shrink-0" />
+                <span className="truncate">Buat Laporan PDF</span>
+              </button>
             </div>
           </nav>
         </div>
@@ -269,6 +283,16 @@ export default function LajulSidebar({
           tanggal={tanggal}
           defaultBrand={selectedBrand}
           activeView={activeView}
+        />
+      )}
+
+      {isPdfModalOpen && (
+        <ExportLajulPdfModal
+          isOpen={true}
+          onClose={() => setIsPdfModalOpen(false)}
+          brands={brands}
+          metrics={metrics}
+          tanggal={tanggal}
         />
       )}
     </>

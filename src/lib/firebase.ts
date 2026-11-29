@@ -302,6 +302,7 @@ export interface StokSummary {
 export interface LajulTransaksi {
   no: number;
   rincian: string;
+  komentar?: string;
   user: string;
   metode: string;
   harga: number;
@@ -320,6 +321,8 @@ export interface LajulMetrics {
   cash: string;
   debit: string;
   transfer: string;
+  transfer_bca?: string;
+  transfer_bri?: string;
   total_payment: string;
   unit_terjual: number;
 }
