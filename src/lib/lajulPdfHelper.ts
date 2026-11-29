@@ -17,6 +17,7 @@ export interface LajulPdfOptions {
   brands: LajulBrandDoc[];
   metrics?: LajulMetrics;
   tanggal?: string;
+  selectedBrand?: string;
   includeNoSell?: boolean;
   includeKomentar?: boolean;
 }
@@ -85,6 +86,7 @@ export function buildLajulPdf({
   brands,
   metrics,
   tanggal,
+  selectedBrand = "all",
   includeNoSell = true,
   includeKomentar = true,
 }: LajulPdfOptions): GeneratedLajulPdf {
@@ -115,11 +117,20 @@ export function buildLajulPdf({
 
   let y = MARGIN_TOP;
 
+  const isAllBrands = selectedBrand === "all";
+  const singleTarget = isAllBrands
+    ? undefined
+    : brands.find((b) => b.brand_key === selectedBrand);
+
   // Title & Date
   doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
   doc.setTextColor(24, 24, 27);
-  doc.text("Total Penjualan", MARGIN_X, y + 13);
+  doc.text(
+    singleTarget ? `Penjualan ${singleTarget.brand_name}` : "Total Penjualan",
+    MARGIN_X,
+    y + 13
+  );
   y += 20;
 
   if (tanggal) {
@@ -132,8 +143,8 @@ export function buildLajulPdf({
     y += 4;
   }
 
-  // Summary Metric Cards
-  if (metrics) {
+  // Summary Metric Cards (full metrics when all brands, or brand subtotal when single brand)
+  if (isAllBrands && metrics) {
     const hasSplitTransfer =
       metrics.transfer_bca !== undefined || metrics.transfer_bri !== undefined;
 
@@ -156,6 +167,39 @@ export function buildLajulPdf({
 
     const gap = 6;
     const cardW = (CONTENT_W - gap * (cards.length - 1)) / cards.length;
+    const cardH = 38;
+
+    cards.forEach((card, idx) => {
+      const cx = MARGIN_X + idx * (cardW + gap);
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(228, 228, 231);
+      doc.setLineWidth(0.75);
+      doc.roundedRect(cx, y, cardW, cardH, 5, 5, "FD");
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(113, 113, 122);
+      doc.text(card.label, cx + 8, y + 14);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.setTextColor(24, 24, 27);
+      doc.text(card.value, cx + 8, y + 29);
+    });
+
+    y += cardH + 16;
+  } else if (singleTarget) {
+    const txList = singleTarget.transaksi || [];
+    const totalHarga = txList.reduce(
+      (sum, tx) => sum + (Number(tx.harga) || 0),
+      0
+    );
+    const cards = [
+      { label: "Unit Terjual", value: String(txList.length) },
+      { label: "Total Payment", value: formatTotalNumber(totalHarga) },
+    ];
+    const gap = 6;
+    const cardW = 120;
     const cardH = 38;
 
     cards.forEach((card, idx) => {
@@ -336,6 +380,7 @@ export function buildLajulPdf({
   };
 
   const orderedBrands = sortBrands(brands).filter((b) => {
+    if (!isAllBrands) return b.brand_key === selectedBrand;
     if (includeNoSell) return true;
     return !b.no_sell && (b.transaksi?.length || 0) > 0;
   });
