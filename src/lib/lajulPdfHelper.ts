@@ -431,10 +431,7 @@ export function buildLajulPdf({
     }
   }
 
-  const safeDate = (tanggal || "").replace(/[^\dA-Za-z-]+/g, "-").replace(/^-|-$/g, "");
-  const filename = safeDate
-    ? `Laporan_Penjualan_${safeDate}.pdf`
-    : "Laporan_Penjualan.pdf";
+  const filename = "lajul.pdf";
   const blob = doc.output("blob");
   const pageCount = doc.getNumberOfPages();
 
