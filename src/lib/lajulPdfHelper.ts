@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import { LajulBrandDoc, LajulMetrics, LajulTransaksi } from "@/lib/firebase";
+import { buildLajulInsightCards } from "@/lib/lajulMetricsHelper";
 
 const ORDERED_BRAND_KEYS = [
   "samsung",
@@ -44,7 +45,11 @@ function getBadgeStyle(label: string): BadgeStyle {
       text: [161, 98, 7], // #A16207
     };
   }
-  if (lower.includes("debit") || lower.includes("edc") || lower.includes("qris")) {
+  if (
+    lower.includes("deb") ||
+    lower.includes("edc") ||
+    lower.includes("qris")
+  ) {
     return {
       fill: [239, 246, 255], // #EFF6FF
       border: [147, 197, 253], // #93C5FD
@@ -145,27 +150,9 @@ export function buildLajulPdf({
 
   // Summary Metric Cards (full metrics when all brands, or brand subtotal when single brand)
   if (isAllBrands && metrics) {
-    const hasSplitTransfer =
-      metrics.transfer_bca !== undefined || metrics.transfer_bri !== undefined;
+    const cards = buildLajulInsightCards(metrics, brands);
 
-    const cards = hasSplitTransfer
-      ? [
-          { label: "Unit Terjual", value: String(metrics.unit_terjual ?? 0) },
-          { label: "Cash", value: metrics.cash || "0" },
-          { label: "Transfer BCA", value: metrics.transfer_bca || "0" },
-          { label: "Transfer BRI", value: metrics.transfer_bri || "0" },
-          { label: "Debit", value: metrics.debit || "0" },
-          { label: "Total Payment", value: metrics.total_payment || "0" },
-        ]
-      : [
-          { label: "Unit Terjual", value: String(metrics.unit_terjual ?? 0) },
-          { label: "Cash", value: metrics.cash || "0" },
-          { label: "Transfer", value: metrics.transfer || "0" },
-          { label: "Debit", value: metrics.debit || "0" },
-          { label: "Total Payment", value: metrics.total_payment || "0" },
-        ];
-
-    const gap = 6;
+    const gap = 5;
     const cardW = (CONTENT_W - gap * (cards.length - 1)) / cards.length;
     const cardH = 38;
 
@@ -177,14 +164,14 @@ export function buildLajulPdf({
       doc.roundedRect(cx, y, cardW, cardH, 5, 5, "FD");
 
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(7.5);
+      doc.setFontSize(7);
       doc.setTextColor(113, 113, 122);
-      doc.text(card.label, cx + 8, y + 14);
+      doc.text(card.label, cx + 7, y + 14);
 
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(10);
+      doc.setFontSize(9.5);
       doc.setTextColor(24, 24, 27);
-      doc.text(card.value, cx + 8, y + 29);
+      doc.text(card.value, cx + 7, y + 29);
     });
 
     y += cardH + 16;

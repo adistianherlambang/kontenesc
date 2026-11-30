@@ -320,6 +320,8 @@ export interface LajulBrandDoc {
 export interface LajulMetrics {
   cash: string;
   debit: string;
+  debit_bca?: string;
+  debit_bri?: string;
   transfer: string;
   transfer_bca?: string;
   transfer_bri?: string;

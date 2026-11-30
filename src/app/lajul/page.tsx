@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { LajulBrandDoc, LajulSummary } from "@/lib/firebase";
 import { fetchLajulCached } from "@/lib/dataCache";
+import { buildLajulInsightCards } from "@/lib/lajulMetricsHelper";
 import LajulSidebar, { LajulStatusView } from "@/components/LajulSidebar";
 import StoreSecurityGate from "@/components/StoreSecurityGate";
 import LoadingPage from "@/components/LoadingPage";
@@ -355,22 +356,15 @@ export default function LajulPage() {
           <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-4 sm:py-6 space-y-6">
             {/* Summary Strip */}
             {metrics && (
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                {[
-                  { label: "Unit Terjual", value: String(metrics.unit_terjual) },
-                  { label: "Cash", value: metrics.cash },
-                  { label: "Transfer", value: metrics.transfer },
-                  { label: "Debit", value: metrics.debit },
-                  {
-                    label: "Total Payment",
-                    value: metrics.total_payment,
-                    fullWidthOnMobile: true,
-                  },
-                ].map((stat) => (
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+                {buildLajulInsightCards(metrics, brands).map((stat) => (
                   <div
                     key={stat.label}
-                    className={`rounded-xl border border-line bg-surface px-4 py-3 ${stat.fullWidthOnMobile ? "col-span-2 sm:col-span-1" : ""
-                      }`}
+                    className={`rounded-xl border border-line bg-surface px-4 py-3 ${
+                      stat.isTotal
+                        ? "col-span-2 sm:col-span-2 lg:col-span-1"
+                        : ""
+                    }`}
                   >
                     <p className="text-[11px] font-medium text-muted">
                       {stat.label}
