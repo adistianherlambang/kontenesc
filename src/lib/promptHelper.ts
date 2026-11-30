@@ -5,7 +5,18 @@ export interface PromptOptions {
   format: "json" | "csv";
   count: number;
   priceData?: ExtractResult | null;
+  template?: string;
 }
+
+export const CONTENT_PROMPT_TEMPLATE_STORAGE_KEY = "content_prompt_template_v1";
+
+export const PROMPT_TEMPLATE_PLACEHOLDERS = [
+  { token: "{{KATEGORI}}", label: "Kategori" },
+  { token: "{{JUMLAH}}", label: "Jumlah" },
+  { token: "{{FORMAT}}", label: "Format" },
+  { token: "{{DATA_HARGA}}", label: "Data Harga" },
+  { token: "{{FORMAT_OUTPUT}}", label: "Schema Output" },
+] as const;
 
 export interface ToccoRamSeries {
   ram: string;
@@ -306,59 +317,10 @@ Berikan output berupa SATU array JSON valid berisi seluruh ${formattedUnits.leng
 ${exampleOutput}`;
 }
 
-export function generateContentPrompt(options: PromptOptions): string {
-  const { kategori, format, count, priceData } = options;
-  const targetCategory = kategori.trim() || "Edukasi & Spesifikasi";
-  const targetCount = count > 0 ? count : 10;
-
-  const jsonExample = `[
-  {
-    "kategori": "Edukasi & Spesifikasi",
-    "judul": "Perbedaan Kamera OIS vs EIS",
-    "copywriting": "kamera stabil tanpa tripod?\\nkenali ois vs eis:\\n• ois: stabilisasi lensa fisik\\n• eis: stabilisasi sensor digital",
-    "ambience": "Close-up modul lensa kamera bergerak halus di atas meja studio",
-    "caption": "Kamera goyang saat jalan santai? OIS solusinya! Konsultasikan ke admin kami.\\n\\nWa admin : 088272202241",
-    "platform": "Instagram Feed",
-    "executed": false
-  }
-]`;
-
-  const csvExample = `kategori,judul,copywriting,ambience,caption,platform,executed
-"Edukasi & Spesifikasi","Perbedaan Kamera OIS vs EIS","kamera stabil tanpa tripod?
-kenali ois vs eis:
-• ois: stabilisasi lensa fisik
-• eis: stabilisasi sensor digital","Close-up modul lensa kamera bergerak halus","Kamera goyang saat jalan santai? OIS jawabannya! Cek koleksi kamera stabil kami.","Instagram Feed",false
-"Tips & Perawatan","Tips Bersihkan Layar HP","layar kotor jangan asal semprot!
-1. pakai kain microfiber
-2. hindari alkohol keras
-3. lap searah perlahan","Tangan membersihkan layar smartphone berkilau bersih","Layar jernih bikin nyaman dipakai kerja seharian. Mampir pasang tempered glass rapi di store!","Instagram Carousel",false`;
-
-  // Opsi 1 (Ada Berkas Harga) vs Opsi 2 (Tanpa Berkas Harga / Opsional)
-  const priceSection = priceData
-    ? `### DATA HARGA & STOK UNIT TERBARU STORE (${priceData.fileName}):
-Gunakan data tipe dan harga gadget resmi dari toko berikut ini sebagai referensi produk riil:
-\`\`\`json
-${JSON.stringify(priceData.data, null, 2)}
-\`\`\`
-- Untuk konten rekomendasi produk, promo, atau harga, WAJIB mengacu pada tipe dan harga yang ada di daftar di atas.`
-    : `### PANDUAN PRODUK (OPSI TANPA BERKAS HARGA TOKO):
-- Pada sesi ini tidak dilampirkan berkas daftar harga internal toko.
-- Fokuskan materi pada edukasi teknologi, tips & perawatan, panduan memilih gadget, solusi masalah/servis HP, atau rekomendasi fitur unggulan.
-- Jika menyebutkan kategori rentang harga (misal: "HP 2-3 jutaan"), gunakan estimasi harga pasar resmi Indonesia tahun 2026 tanpa mencantumkan harga promo toko yang mengikat. Arahkan audiens untuk cek stok dan harga promo langsung ke WhatsApp admin store.`;
-
-  const formatInstruction =
-    format === "json"
-      ? `### FORMAT OUTPUT WAJIB (JSON):
-Berikan output berupa SATU array JSON valid tanpa teks pembuka atau penutup tambahan, tanpa kolom "no", dengan skema:
-${jsonExample}`
-      : `### FORMAT OUTPUT WAJIB (CSV):
-Berikan output berupa data teks CSV yang valid (gunakan tanda kutip dua untuk teks multibaris/berkoma), tanpa kolom "no", dengan header dan format persis seperti ini:
-${csvExample}`;
-
-  return `Bertindaklah sebagai Senior Social Media Strategist & Content Creator profesional untuk "Eldorado Semarang Cell", toko gadget dan servis terpercaya di Kota Metro (melayani penjualan HP Android/iPhone baru, jual-beli HP bekas bergaransi, servis teknisi profesional, dan aksesoris gadget lengkap).
+export const DEFAULT_CONTENT_PROMPT_TEMPLATE = `Bertindaklah sebagai Senior Social Media Strategist & Content Creator profesional untuk "Eldorado Semarang Cell", toko gadget dan servis terpercaya di Kota Metro (melayani penjualan HP Android/iPhone baru, jual-beli HP bekas bergaransi, servis teknisi profesional, dan aksesoris gadget lengkap).
 
 TUGAS UTAMA:
-Buatkan ${targetCount} ide konten Instagram feed/carousel berkualitas tinggi untuk kategori: "${targetCategory}".
+Buatkan {{JUMLAH}} ide konten Instagram feed/carousel berkualitas tinggi untuk kategori: "{{KATEGORI}}".
 CATATAN PENTING: DILARANG menggunakan kolom nomor urut ("no") di dalam hasil output (tanpa properti "no").
 
 ---
@@ -453,10 +415,107 @@ Contoh 3 (Tips Beli Gadget Bekas):
 
 ---
 
-${priceSection}
+{{DATA_HARGA}}
 
 ---
 
-${formatInstruction}
-Pastikan seluruh ${targetCount} konten selesai dibuat secara lengkap tanpa terpotong dan tanpa kolom 'no'.`;
+{{FORMAT_OUTPUT}}
+Pastikan seluruh {{JUMLAH}} konten selesai dibuat secara lengkap tanpa terpotong dan tanpa kolom 'no'.`;
+
+export function getSavedPromptTemplate(): string {
+  if (typeof window === "undefined") return DEFAULT_CONTENT_PROMPT_TEMPLATE;
+  try {
+    const raw = localStorage.getItem(CONTENT_PROMPT_TEMPLATE_STORAGE_KEY);
+    return raw && raw.trim().length > 0 ? raw : DEFAULT_CONTENT_PROMPT_TEMPLATE;
+  } catch {
+    return DEFAULT_CONTENT_PROMPT_TEMPLATE;
+  }
+}
+
+export function savePromptTemplate(template: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (template === DEFAULT_CONTENT_PROMPT_TEMPLATE) {
+      localStorage.removeItem(CONTENT_PROMPT_TEMPLATE_STORAGE_KEY);
+    } else {
+      localStorage.setItem(CONTENT_PROMPT_TEMPLATE_STORAGE_KEY, template);
+    }
+  } catch (e) {
+    console.warn("Could not save prompt template", e);
+  }
+}
+
+export function resetPromptTemplate(): string {
+  if (typeof window === "undefined") return DEFAULT_CONTENT_PROMPT_TEMPLATE;
+  try {
+    localStorage.removeItem(CONTENT_PROMPT_TEMPLATE_STORAGE_KEY);
+  } catch (e) {
+    console.warn("Could not reset prompt template", e);
+  }
+  return DEFAULT_CONTENT_PROMPT_TEMPLATE;
+}
+
+export function renderContentPromptTemplate(
+  template: string,
+  options: PromptOptions
+): string {
+  const { kategori, format, count, priceData } = options;
+  const targetCategory = kategori.trim() || "Edukasi & Spesifikasi";
+  const targetCount = count > 0 ? count : 10;
+
+  const jsonExample = `[
+  {
+    "kategori": "Edukasi & Spesifikasi",
+    "judul": "Perbedaan Kamera OIS vs EIS",
+    "copywriting": "kamera stabil tanpa tripod?\\nkenali ois vs eis:\\n• ois: stabilisasi lensa fisik\\n• eis: stabilisasi sensor digital",
+    "ambience": "Close-up modul lensa kamera bergerak halus di atas meja studio",
+    "caption": "Kamera goyang saat jalan santai? OIS solusinya! Konsultasikan ke admin kami.\\n\\nWa admin : 088272202241",
+    "platform": "Instagram Feed",
+    "executed": false
+  }
+]`;
+
+  const csvExample = `kategori,judul,copywriting,ambience,caption,platform,executed
+"Edukasi & Spesifikasi","Perbedaan Kamera OIS vs EIS","kamera stabil tanpa tripod?
+kenali ois vs eis:
+• ois: stabilisasi lensa fisik
+• eis: stabilisasi sensor digital","Close-up modul lensa kamera bergerak halus","Kamera goyang saat jalan santai? OIS jawabannya! Cek koleksi kamera stabil kami.","Instagram Feed",false
+"Tips & Perawatan","Tips Bersihkan Layar HP","layar kotor jangan asal semprot!
+1. pakai kain microfiber
+2. hindari alkohol keras
+3. lap searah perlahan","Tangan membersihkan layar smartphone berkilau bersih","Layar jernih bikin nyaman dipakai kerja seharian. Mampir pasang tempered glass rapi di store!","Instagram Carousel",false`;
+
+  // Opsi 1 (Ada Berkas Harga) vs Opsi 2 (Tanpa Berkas Harga / Opsional)
+  const priceSection = priceData
+    ? `### DATA HARGA & STOK UNIT TERBARU STORE (${priceData.fileName}):
+Gunakan data tipe dan harga gadget resmi dari toko berikut ini sebagai referensi produk riil:
+\`\`\`json
+${JSON.stringify(priceData.data, null, 2)}
+\`\`\`
+- Untuk konten rekomendasi produk, promo, atau harga, WAJIB mengacu pada tipe dan harga yang ada di daftar di atas.`
+    : `### PANDUAN PRODUK (OPSI TANPA BERKAS HARGA TOKO):
+- Pada sesi ini tidak dilampirkan berkas daftar harga internal toko.
+- Fokuskan materi pada edukasi teknologi, tips & perawatan, panduan memilih gadget, solusi masalah/servis HP, atau rekomendasi fitur unggulan.
+- Jika menyebutkan kategori rentang harga (misal: "HP 2-3 jutaan"), gunakan estimasi harga pasar resmi Indonesia tahun 2026 tanpa mencantumkan harga promo toko yang mengikat. Arahkan audiens untuk cek stok dan harga promo langsung ke WhatsApp admin store.`;
+
+  const formatInstruction =
+    format === "json"
+      ? `### FORMAT OUTPUT WAJIB (JSON):
+Berikan output berupa SATU array JSON valid tanpa teks pembuka atau penutup tambahan, tanpa kolom "no", dengan skema:
+${jsonExample}`
+      : `### FORMAT OUTPUT WAJIB (CSV):
+Berikan output berupa data teks CSV yang valid (gunakan tanda kutip dua untuk teks multibaris/berkoma), tanpa kolom "no", dengan header dan format persis seperti ini:
+${csvExample}`;
+
+  return template
+    .replaceAll("{{KATEGORI}}", targetCategory)
+    .replaceAll("{{JUMLAH}}", String(targetCount))
+    .replaceAll("{{FORMAT}}", format.toUpperCase())
+    .replaceAll("{{DATA_HARGA}}", priceSection)
+    .replaceAll("{{FORMAT_OUTPUT}}", formatInstruction);
+}
+
+export function generateContentPrompt(options: PromptOptions): string {
+  const activeTemplate = options.template ?? getSavedPromptTemplate();
+  return renderContentPromptTemplate(activeTemplate, options);
 }
