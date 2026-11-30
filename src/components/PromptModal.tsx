@@ -12,11 +12,17 @@ import {
   FilePenLine,
   RotateCcw,
   Save,
+  Cloud,
 } from "lucide-react";
 import Modal from "./Modal";
 import CustomSelect from "./CustomSelect";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { extractHargaFromBuffer, ExtractResult } from "@/lib/extractHarga";
+import {
+  CONTENT_PROMPT_DOC_ID,
+  savePromptTemplateToDb,
+  subscribeToPromptTemplate,
+} from "@/lib/firebase";
 import {
   DEFAULT_CONTENT_PROMPT_TEMPLATE,
   PROMPT_TEMPLATE_PLACEHOLDERS,
@@ -34,6 +40,14 @@ interface PromptModalProps {
 }
 
 type PromptModalTab = "generate" | "template";
+
+function formatFirestoreError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (raw.includes("permission-denied") || raw.includes("insufficient permissions")) {
+    return "Akses Firestore ditolak. Deploy firestore.rules agar collection prompt_templates aktif.";
+  }
+  return raw || "Gagal menyinkronkan template dengan Firebase.";
+}
 
 export default function PromptModal({
   isOpen,
@@ -56,6 +70,12 @@ export default function PromptModal({
   const [draftTemplate, setDraftTemplate] = useState<string>(() =>
     getSavedPromptTemplate()
   );
+  const [isSyncingFirebase, setIsSyncingFirebase] = useState(true);
+  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+  const [templateError, setTemplateError] = useState<string | null>(null);
+
+  const savedTemplateRef = useRef(savedTemplate);
+  const autoSeededRef = useRef(false);
   const templateTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   const [copyFeedback, setCopyFeedback] = useState<{
@@ -72,11 +92,56 @@ export default function PromptModal({
   const templateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    savedTemplateRef.current = savedTemplate;
+  }, [savedTemplate]);
+
+  useEffect(() => {
     return () => {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       if (templateTimerRef.current) clearTimeout(templateTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const unsubscribe = subscribeToPromptTemplate(
+      CONTENT_PROMPT_DOC_ID,
+      (record, info) => {
+        setIsSyncingFirebase(false);
+        setTemplateError(null);
+
+        if (record && record.template.trim().length > 0) {
+          const prevSaved = savedTemplateRef.current;
+          savePromptTemplate(record.template);
+          savedTemplateRef.current = record.template;
+          setSavedTemplate(record.template);
+          setDraftTemplate((prevDraft) =>
+            prevDraft === prevSaved ? record.template : prevDraft
+          );
+        } else if (!info.isFromCache && !info.exists && !autoSeededRef.current) {
+          autoSeededRef.current = true;
+          const seedValue =
+            savedTemplateRef.current.trim().length > 0
+              ? savedTemplateRef.current
+              : DEFAULT_CONTENT_PROMPT_TEMPLATE;
+          savePromptTemplateToDb(seedValue, CONTENT_PROMPT_DOC_ID, {
+            isInitialSeed: true,
+          }).catch((err: unknown) => {
+            setTemplateError(formatFirestoreError(err));
+          });
+        }
+      },
+      (err) => {
+        setIsSyncingFirebase(false);
+        setTemplateError(formatFirestoreError(err));
+      }
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [isOpen]);
 
   const showTemplateNotice = (message: string) => {
     if (templateTimerRef.current) clearTimeout(templateTimerRef.current);
@@ -86,7 +151,7 @@ export default function PromptModal({
     }));
     templateTimerRef.current = setTimeout(() => {
       setTemplateNotice(null);
-    }, 2000);
+    }, 2500);
   };
 
   const handlePriceFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -153,6 +218,7 @@ export default function PromptModal({
       : "";
 
   const isCustomTemplate = draftTemplate !== DEFAULT_CONTENT_PROMPT_TEMPLATE;
+  const isSavedCustomTemplate = savedTemplate !== DEFAULT_CONTENT_PROMPT_TEMPLATE;
   const hasUnsavedTemplateChanges = draftTemplate !== savedTemplate;
 
   const handleCopyPrompt = async () => {
@@ -192,18 +258,49 @@ export default function PromptModal({
     });
   };
 
-  const handleSaveTemplate = () => {
-    if (!draftTemplate.trim()) return;
-    savePromptTemplate(draftTemplate);
-    setSavedTemplate(draftTemplate);
-    showTemplateNotice("Template tersimpan");
+  const handleSaveTemplate = async () => {
+    if (!draftTemplate.trim() || isSavingTemplate) return;
+    setIsSavingTemplate(true);
+    setTemplateError(null);
+    try {
+      const { synced } = await savePromptTemplateToDb(
+        draftTemplate,
+        CONTENT_PROMPT_DOC_ID
+      );
+      savePromptTemplate(draftTemplate);
+      savedTemplateRef.current = draftTemplate;
+      setSavedTemplate(draftTemplate);
+      showTemplateNotice(
+        synced ? "Tersimpan ke Firebase" : "Tersimpan (antrean sinkronisasi)"
+      );
+    } catch (err: unknown) {
+      setTemplateError(formatFirestoreError(err));
+    } finally {
+      setIsSavingTemplate(false);
+    }
   };
 
-  const handleResetTemplate = () => {
-    const defaultTpl = resetPromptTemplate();
-    setDraftTemplate(defaultTpl);
-    setSavedTemplate(defaultTpl);
-    showTemplateNotice("Template direset");
+  const handleResetTemplate = async () => {
+    if (isSavingTemplate) return;
+    setIsSavingTemplate(true);
+    setTemplateError(null);
+    try {
+      const { synced } = await savePromptTemplateToDb(
+        DEFAULT_CONTENT_PROMPT_TEMPLATE,
+        CONTENT_PROMPT_DOC_ID
+      );
+      const defaultTpl = resetPromptTemplate();
+      savedTemplateRef.current = defaultTpl;
+      setDraftTemplate(defaultTpl);
+      setSavedTemplate(defaultTpl);
+      showTemplateNotice(
+        synced ? "Direset ke default di Firebase" : "Direset (antrean sinkronisasi)"
+      );
+    } catch (err: unknown) {
+      setTemplateError(formatFirestoreError(err));
+    } finally {
+      setIsSavingTemplate(false);
+    }
   };
 
   const footer =
@@ -241,7 +338,7 @@ export default function PromptModal({
           <button
             type="button"
             onClick={handleResetTemplate}
-            disabled={!isCustomTemplate}
+            disabled={(!isCustomTemplate && !isSavedCustomTemplate) || isSavingTemplate}
             className="btn btn-secondary text-xs"
           >
             <RotateCcw className="size-3.5" />
@@ -259,17 +356,28 @@ export default function PromptModal({
           )}
         </div>
         <div className="flex items-center gap-2 ml-auto">
-          <button type="button" onClick={onClose} className="btn btn-secondary">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isSavingTemplate}
+            className="btn btn-secondary"
+          >
             Tutup
           </button>
           <button
             type="button"
             onClick={handleSaveTemplate}
-            disabled={!draftTemplate.trim() || !hasUnsavedTemplateChanges}
+            disabled={
+              !draftTemplate.trim() || !hasUnsavedTemplateChanges || isSavingTemplate
+            }
             className="btn btn-primary"
           >
-            <Save className="size-4" />
-            <span>Simpan Template</span>
+            {isSavingTemplate ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Save className="size-4" />
+            )}
+            <span>{isSavingTemplate ? "Menyimpan..." : "Simpan Template"}</span>
           </button>
         </div>
       </div>
@@ -321,12 +429,33 @@ export default function PromptModal({
             </button>
           </div>
 
-          {isCustomTemplate && (
-            <span className="rounded-md bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">
-              Template Custom
-            </span>
-          )}
+          <div className="flex items-center gap-1.5">
+            {isSyncingFirebase && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-subtle px-2 py-0.5 text-[11px] text-muted">
+                <Loader2 className="size-3 animate-spin" />
+                <span>Sinkron...</span>
+              </span>
+            )}
+            {!isSyncingFirebase && !templateError && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-subtle px-2 py-0.5 text-[11px] text-muted">
+                <Cloud className="size-3 text-brand" />
+                <span>Firebase</span>
+              </span>
+            )}
+            {isCustomTemplate && (
+              <span className="rounded-md bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">
+                Template Custom
+              </span>
+            )}
+          </div>
         </div>
+
+        {templateError && (
+          <div role="alert" className="notice notice-danger text-xs">
+            <AlertCircle className="size-4 shrink-0" />
+            <span>{templateError}</span>
+          </div>
+        )}
 
         {activeTab === "generate" ? (
           <div className="space-y-4">
@@ -511,7 +640,10 @@ export default function PromptModal({
                 id="prompt-template-editor"
                 rows={15}
                 value={draftTemplate}
-                onChange={(e) => setDraftTemplate(e.target.value)}
+                onChange={(e) => {
+                  setDraftTemplate(e.target.value);
+                  setTemplateError(null);
+                }}
                 className="textarea w-full font-mono text-xs leading-relaxed"
                 placeholder="Masukkan template prompt..."
               />

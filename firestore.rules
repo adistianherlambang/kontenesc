@@ -34,6 +34,16 @@ service cloud.firestore {
     // Description: Sales report data (Laporan Penjualan) & summary doc 'ringkasan'.
     // Permissions: Public read; client writes disabled (managed via server / Admin SDK).
     //
+    // Collection: prompt_templates
+    // Document ID: templateId (e.g., 'content_prompt', 1..100 chars)
+    // Description: Shared editable prompt templates for the "Buat Prompt" tool.
+    // Fields:
+    //   - id: string (required, 1..100 chars, must equal templateId) - Template identifier
+    //   - template: string (required, 1..50000 chars) - Prompt template content
+    //   - updatedAt: string (required, <= 100 chars) - Last updated timestamp
+    //   - createdAt: string (optional, <= 100 chars) - Creation timestamp
+    // Permissions: Public read/create/update/delete (app-level passcode gate) with strict schema validation.
+    //
     // ===============================================================
 
     // ===============================================================
@@ -62,6 +72,22 @@ service cloud.firestore {
     match /contents/{contentId} {
       allow read: if true;
       allow create, update: if isValidContent(request.resource.data);
+      allow delete: if true;
+    }
+
+    // Koleksi prompt_templates: Template prompt bersama untuk fitur "Buat Prompt"
+    match /prompt_templates/{templateId} {
+      function isValidPromptTemplate(data) {
+        return data.keys().hasOnly(['id', 'template', 'updatedAt', 'createdAt'])
+          && data.keys().hasAll(['id', 'template', 'updatedAt'])
+          && data.id is string && data.id.size() > 0 && data.id.size() <= 100 && data.id == templateId
+          && data.template is string && data.template.size() > 0 && data.template.size() <= 50000
+          && data.updatedAt is string && data.updatedAt.size() <= 100
+          && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 100));
+      }
+
+      allow read: if true;
+      allow create, update: if isValidPromptTemplate(request.resource.data);
       allow delete: if true;
     }
 

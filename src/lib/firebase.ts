@@ -489,3 +489,87 @@ export function subscribeToLajul(
     }
   );
 }
+
+// ============================================================================
+// PROMPT TEMPLATES COLLECTION
+// ============================================================================
+
+export const PROMPT_TEMPLATES_COLLECTION = "prompt_templates";
+export const CONTENT_PROMPT_DOC_ID = "content_prompt";
+
+export interface PromptTemplateDoc {
+  id: string;
+  template: string;
+  updatedAt: string;
+  createdAt?: string;
+}
+
+export interface PromptTemplateSnapshotInfo {
+  exists: boolean;
+  isFromCache: boolean;
+  hasPendingWrites: boolean;
+}
+
+export function subscribeToPromptTemplate(
+  docId: string,
+  onUpdate: (data: PromptTemplateDoc | null, info: PromptTemplateSnapshotInfo) => void,
+  onError?: (error: Error) => void
+): () => void {
+  const docRef = doc(db, PROMPT_TEMPLATES_COLLECTION, docId);
+  return onSnapshot(
+    docRef,
+    { includeMetadataChanges: true },
+    (docSnap) => {
+      const info: PromptTemplateSnapshotInfo = {
+        exists: docSnap.exists(),
+        isFromCache: docSnap.metadata.fromCache,
+        hasPendingWrites: docSnap.metadata.hasPendingWrites,
+      };
+
+      if (!docSnap.exists()) {
+        onUpdate(null, info);
+        return;
+      }
+
+      const raw = docSnap.data();
+      const template = typeof raw.template === "string" ? raw.template : "";
+      onUpdate(
+        {
+          id: docSnap.id,
+          template,
+          updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : "",
+          ...(typeof raw.createdAt === "string" ? { createdAt: raw.createdAt } : {}),
+        },
+        info
+      );
+    },
+    (err) => {
+      console.warn("Firestore prompt template listener error:", err);
+      if (onError) onError(err);
+    }
+  );
+}
+
+export async function savePromptTemplateToDb(
+  template: string,
+  docId = CONTENT_PROMPT_DOC_ID,
+  options?: { isInitialSeed?: boolean }
+): Promise<{ synced: boolean }> {
+  const docRef = doc(db, PROMPT_TEMPLATES_COLLECTION, docId);
+  const now = new Date().toISOString();
+  const payload: PromptTemplateDoc = {
+    id: docId,
+    template,
+    updatedAt: now,
+    ...(options?.isInitialSeed ? { createdAt: now } : {}),
+  };
+
+  // Race against timeout so offline writes resolve to queued state instead of hanging,
+  // while fast permission-denied errors surface immediately.
+  const writePromise = setDoc(docRef, payload, { merge: true }).then(() => true);
+  const synced = await Promise.race([
+    writePromise,
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 4000)),
+  ]);
+  return { synced };
+}
