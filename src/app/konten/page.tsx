@@ -13,6 +13,7 @@ import PromptModal from "@/components/PromptModal";
 import ToccoPromptModal from "@/components/ToccoPromptModal";
 import ToccoExcelModal from "@/components/ToccoExcelModal";
 import CategoryColorModal from "@/components/CategoryColorModal";
+import BulkJsonEditModal from "@/components/BulkJsonEditModal";
 import LoadingPage from "@/components/LoadingPage";
 import {
   ContentItem,
@@ -71,6 +72,7 @@ export default function DashboardPage() {
   const [isPromptModalOpen, setIsPromptModalOpen] = useState(false);
   const [isToccoModalOpen, setIsToccoModalOpen] = useState(false);
   const [isToccoExcelModalOpen, setIsToccoExcelModalOpen] = useState(false);
+  const [isBulkJsonModalOpen, setIsBulkJsonModalOpen] = useState(false);
   const [colorPickerCategory, setColorPickerCategory] = useState<string | null>(null);
   const [, setToneVersion] = useState(0);
   const [editingItem, setEditingItem] = useState<ContentItem | null>(null);
@@ -326,23 +328,32 @@ export default function DashboardPage() {
 
   const handleSaveBatch = async (batchItems: ContentItem[]) => {
     const now = new Date().toISOString();
+    const getKey = (it: ContentItem) => it.id || `konten-${it.no}`;
     const enrichedBatch = batchItems.map((it) => ({
       ...it,
+      id: getKey(it),
       createdAt: it.createdAt || now,
-      updatedAt: it.updatedAt || now
+      updatedAt: now
     }));
 
     updateItemsState((prev) => {
-      const itemMap = new Map<number, ContentItem>();
-      // Enriched batch items first
-      enrichedBatch.forEach((it) => itemMap.set(it.no, it));
+      const itemMap = new Map<string, ContentItem>();
+      enrichedBatch.forEach((it) => itemMap.set(getKey(it), it));
       prev.forEach((it) => {
-        if (!itemMap.has(it.no)) {
-          itemMap.set(it.no, it);
+        const key = getKey(it);
+        if (!itemMap.has(key)) {
+          itemMap.set(key, it);
         }
       });
       return Array.from(itemMap.values());
     });
+
+    if (previewItem) {
+      const updatedPreview = enrichedBatch.find((it) => getKey(it) === getKey(previewItem));
+      if (updatedPreview) {
+        setPreviewItem(updatedPreview);
+      }
+    }
 
     await seedContentsToDb(enrichedBatch);
   };
@@ -407,6 +418,7 @@ export default function DashboardPage() {
         onOpenPromptModal={() => setIsPromptModalOpen(true)}
         onOpenToccoModal={() => setIsToccoModalOpen(true)}
         onOpenToccoExcelModal={() => setIsToccoExcelModalOpen(true)}
+        onOpenBulkJsonModal={() => setIsBulkJsonModalOpen(true)}
         onOpenColorPicker={(category) => setColorPickerCategory(category)}
       />
 
@@ -685,6 +697,15 @@ export default function DashboardPage() {
         <ToccoExcelModal
           isOpen={isToccoExcelModalOpen}
           onClose={() => setIsToccoExcelModalOpen(false)}
+        />
+      )}
+
+      {isBulkJsonModalOpen && (
+        <BulkJsonEditModal
+          isOpen={isBulkJsonModalOpen}
+          onClose={() => setIsBulkJsonModalOpen(false)}
+          items={items}
+          onBulkUpdate={handleSaveBatch}
         />
       )}
 

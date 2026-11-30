@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect, useId } from "react";
 import { Copy, Check, AlertCircle, MessageSquareText } from "lucide-react";
 import Modal from "@/components/Modal";
+import { copyTextToClipboard } from "@/lib/clipboard";
 
 export interface WhatsAppPickerChoice {
   id: string;
@@ -34,21 +35,6 @@ interface WhatsAppCopyModalProps<T extends string = string> {
   extraControls?: React.ReactNode;
   previewText: string;
   emptyMessage: string;
-}
-
-function legacyCopyText(text: string): boolean {
-  const field = Object.assign(document.createElement("textarea"), {
-    value: text,
-  });
-  field.setAttribute("readonly", "");
-  field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
-  document.body.append(field);
-  field.select();
-  try {
-    return document.execCommand("copy");
-  } finally {
-    field.remove();
-  }
 }
 
 export default function WhatsAppCopyModal<T extends string = string>({
@@ -116,13 +102,8 @@ export default function WhatsAppCopyModal<T extends string = string>({
 
   const handleCopy = async () => {
     if (!previewText) return;
-    try {
-      await navigator.clipboard.writeText(previewText);
-      reportCopyOutcome(true, previewText);
-    } catch {
-      const ok = legacyCopyText(previewText);
-      reportCopyOutcome(ok, previewText);
-    }
+    const ok = await copyTextToClipboard(previewText);
+    reportCopyOutcome(ok, previewText);
   };
 
   return (

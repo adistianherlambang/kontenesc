@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Layers, Circle, CheckCircle2, Lightbulb, Cloud, CloudOff, X, FileCode2, Sparkles, ShoppingBag, FileSpreadsheet, ArrowLeft, RefreshCw } from "lucide-react";
+import { Layers, Circle, CheckCircle2, Lightbulb, Cloud, CloudOff, X, FileCode2, Sparkles, ShoppingBag, FileSpreadsheet, ArrowLeft, RefreshCw, Braces } from "lucide-react";
 import { getCategoryTone } from "@/lib/categoryTone";
 
 export type StatusView = "all" | "pending" | "executed" | "priority";
@@ -21,6 +21,7 @@ interface SidebarProps {
   onOpenPromptModal?: () => void;
   onOpenToccoModal?: () => void;
   onOpenToccoExcelModal?: () => void;
+  onOpenBulkJsonModal?: () => void;
   onOpenColorPicker?: (category: string) => void;
   firebaseStatus: "connected" | "offline" | "syncing";
   onRefresh?: () => void;
@@ -43,6 +44,7 @@ export default function Sidebar({
   onOpenPromptModal,
   onOpenToccoModal,
   onOpenToccoExcelModal,
+  onOpenBulkJsonModal,
   onOpenColorPicker,
   firebaseStatus,
   onRefresh,
@@ -201,6 +203,14 @@ export default function Sidebar({
               >
                 <FileCode2 className="size-4 shrink-0" />
                 <span className="truncate">Harga to JSON</span>
+              </button>
+              <button
+                type="button"
+                onClick={pick(() => onOpenBulkJsonModal?.())}
+                className="nav-item"
+              >
+                <Braces className="size-4 shrink-0" />
+                <span className="truncate">Edit Massal JSON</span>
               </button>
             </div>
           </nav>
