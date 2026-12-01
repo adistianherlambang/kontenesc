@@ -364,11 +364,21 @@ export function buildLajulPdf({
       y = MARGIN_TOP;
     }
 
-    // Brand section title
+    // Brand section title & unit count
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.setTextColor(24, 24, 27);
     doc.text(brandDoc.brand_name, MARGIN_X, y + 10);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(113, 113, 122);
+    doc.text(
+      isNoSell ? "No Sell" : `${txList.length} unit`,
+      MARGIN_X + CONTENT_W,
+      y + 10,
+      { align: "right" }
+    );
     y += TITLE_H;
 
     if (isNoSell) {
