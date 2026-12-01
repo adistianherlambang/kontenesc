@@ -29,9 +29,9 @@ interface HargaPosterModalProps {
 }
 
 const THEME_OPTIONS: { id: PosterThemeId; label: string }[] = [
-  { id: "blue", label: "Semarang Blue" },
-  { id: "light", label: "Clean White" },
-  { id: "dark", label: "Midnight Dark" },
+  { id: "blue", label: "Fresh Blue" },
+  { id: "light", label: "Clean Light" },
+  { id: "dark", label: "Midnight" },
 ];
 
 function formatShortUpdated(raw: string | undefined): string {
