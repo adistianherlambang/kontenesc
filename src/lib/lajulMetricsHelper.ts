@@ -125,11 +125,14 @@ function formatIdNumber(num: number): string {
   return num.toLocaleString("id-ID");
 }
 
-function sumBankBreakdowns(brands: LajulBrandDoc[]) {
+function sumMethodBreakdowns(brands: LajulBrandDoc[]) {
+  let cash = 0;
   let transferBca = 0;
   let transferBri = 0;
+  let transferTotal = 0;
   let debitBca = 0;
   let debitBri = 0;
+  let debitTotal = 0;
 
   for (const brand of brands) {
     for (const tx of brand.transaksi || []) {
@@ -139,18 +142,27 @@ function sumBankBreakdowns(brands: LajulBrandDoc[]) {
         .map((p) => p.trim())
         .filter(Boolean);
 
+      const txHarga = Number(tx.harga) || 0;
+
       for (const part of parts) {
         const lower = part.toLowerCase();
-        const amount = extractTrailingAmount(part);
+        const extracted = extractTrailingAmount(part);
+        const amount =
+          extracted > 0 ? extracted : parts.length === 1 ? txHarga : 0;
         if (!amount) continue;
 
+        const isCash = /\bcash\b|\btunai\b/.test(lower);
         const isDebit = /\bdeb(?:it)?\b|\bedc\b|\bqris\b/.test(lower);
         const isTransfer = /\btf\b|\btransfer\b/.test(lower);
 
-        if (isDebit) {
+        if (isCash) {
+          cash += amount;
+        } else if (isDebit) {
+          debitTotal += amount;
           if (/\bbca\b/.test(lower)) debitBca += amount;
           else if (/\bbri\b/.test(lower)) debitBri += amount;
         } else if (isTransfer) {
+          transferTotal += amount;
           if (/\bbca\b/.test(lower)) transferBca += amount;
           else if (/\bbri\b/.test(lower)) transferBri += amount;
         }
@@ -158,14 +170,22 @@ function sumBankBreakdowns(brands: LajulBrandDoc[]) {
     }
   }
 
-  return { transferBca, transferBri, debitBca, debitBri };
+  return {
+    cash,
+    transferBca,
+    transferBri,
+    transferTotal,
+    debitBca,
+    debitBri,
+    debitTotal,
+  };
 }
 
 export function buildLajulInsightCards(
   metrics: LajulMetrics,
   brands: LajulBrandDoc[]
 ): LajulInsightCard[] {
-  const computed = sumBankBreakdowns(brands);
+  const computed = sumMethodBreakdowns(brands);
 
   const transferBca =
     metrics.transfer_bca ?? formatIdNumber(computed.transferBca);
@@ -183,6 +203,31 @@ export function buildLajulInsightCards(
     { label: "Debit BRI", value: debitBri },
     { label: "Total Payment", value: metrics.total_payment || "0", isTotal: true },
   ];
+}
+
+export function computeMetricsFromBrands(brands: LajulBrandDoc[]): LajulMetrics {
+  const computed = sumMethodBreakdowns(brands);
+  let unitTerjual = 0;
+  let totalPayment = 0;
+
+  for (const brand of brands) {
+    for (const tx of brand.transaksi || []) {
+      unitTerjual++;
+      totalPayment += Number(tx.harga) || 0;
+    }
+  }
+
+  return {
+    unit_terjual: unitTerjual,
+    cash: formatIdNumber(computed.cash),
+    transfer_bca: formatIdNumber(computed.transferBca),
+    transfer_bri: formatIdNumber(computed.transferBri),
+    transfer: formatIdNumber(computed.transferTotal),
+    debit_bca: formatIdNumber(computed.debitBca),
+    debit_bri: formatIdNumber(computed.debitBri),
+    debit: formatIdNumber(computed.debitTotal),
+    total_payment: formatIdNumber(totalPayment),
+  };
 }
 
 export function aggregateMonthlyHistory(docs: AllHistoryDoc[]): {
@@ -205,7 +250,7 @@ export function aggregateMonthlyHistory(docs: AllHistoryDoc[]): {
   let hasTransferBri = false;
 
   const brandMap = new Map<string, LajulBrandDoc>();
-  const computedBanksFromDocs = docs.map((d) => sumBankBreakdowns(d.brands));
+  const computedBanksFromDocs = docs.map((d) => sumMethodBreakdowns(d.brands));
 
   docs.forEach((docItem, idx) => {
     const m = docItem.metrics;

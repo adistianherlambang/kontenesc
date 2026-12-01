@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { FileDown, ExternalLink, FileText, AlertCircle } from "lucide-react";
+import {
+  FileDown,
+  ExternalLink,
+  FileText,
+  AlertCircle,
+  Check,
+} from "lucide-react";
 import Modal from "@/components/Modal";
 import { LajulBrandDoc, LajulMetrics } from "@/lib/firebase";
 import { buildLajulPdf } from "@/lib/lajulPdfHelper";
@@ -22,7 +28,8 @@ export default function ExportLajulPdfModal({
   metrics,
   tanggal,
 }: ExportLajulPdfModalProps) {
-  const [selectedBrand, setSelectedBrand] = useState<string>("all");
+  // Empty array = "Semua Brand"
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [includeNoSell, setIncludeNoSell] = useState<boolean>(true);
   const [includeKomentar, setIncludeKomentar] = useState<boolean>(true);
 
@@ -33,7 +40,21 @@ export default function ExportLajulPdfModal({
     [sortedBrands]
   );
 
+  const isAllMode = selectedBrands.length === 0;
   const hasData = sortedBrands.length > 0;
+
+  const toggleBrand = (brandKey: string) => {
+    setSelectedBrands((prev) => {
+      if (prev.length === 0) {
+        return [brandKey];
+      }
+      if (prev.includes(brandKey)) {
+        return prev.filter((k) => k !== brandKey);
+      }
+      const next = [...prev, brandKey];
+      return next.length >= sortedBrands.length ? [] : next;
+    });
+  };
 
   const generatePdf = () => {
     if (!hasData) return null;
@@ -41,7 +62,7 @@ export default function ExportLajulPdfModal({
       brands: sortedBrands,
       metrics,
       tanggal,
-      selectedBrand,
+      selectedBrands,
       includeNoSell,
       includeKomentar,
     });
@@ -109,22 +130,31 @@ export default function ExportLajulPdfModal({
         ) : (
           <>
             <div>
-              <label className="field-label">Pilih Brand</label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="field-label mb-0">Filter Brand</label>
+                <span className="text-[11px] font-medium text-muted">
+                  {isAllMode
+                    ? "Semua Brand"
+                    : `${selectedBrands.length} brand dipilih`}
+                </span>
+              </div>
+
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => setSelectedBrand("all")}
-                  aria-pressed={selectedBrand === "all"}
+                  onClick={() => setSelectedBrands([])}
+                  aria-pressed={isAllMode}
                   className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
-                    selectedBrand === "all"
+                    isAllMode
                       ? "border-brand bg-brand-soft text-brand font-semibold"
                       : "border-line bg-canvas text-ink hover:bg-subtle"
                   }`}
                 >
+                  {isAllMode && <Check className="size-3.5 shrink-0" />}
                   <span>Semua Brand</span>
                   <span
                     className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${
-                      selectedBrand === "all"
+                      isAllMode
                         ? "bg-brand/10 text-brand"
                         : "bg-subtle text-muted"
                     }`}
@@ -136,13 +166,13 @@ export default function ExportLajulPdfModal({
                 {sortedBrands.map((b) => {
                   const count = b.transaksi?.length || 0;
                   const isNoSell = b.no_sell || count === 0;
-                  const isSelected = selectedBrand === b.brand_key;
+                  const isSelected = selectedBrands.includes(b.brand_key);
 
                   return (
                     <button
                       type="button"
                       key={b.brand_key}
-                      onClick={() => setSelectedBrand(b.brand_key)}
+                      onClick={() => toggleBrand(b.brand_key)}
                       aria-pressed={isSelected}
                       className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                         isSelected
@@ -152,6 +182,7 @@ export default function ExportLajulPdfModal({
                           : "border-line bg-canvas text-ink hover:bg-subtle"
                       }`}
                     >
+                      {isSelected && <Check className="size-3.5 shrink-0" />}
                       <span>{b.brand_name}</span>
                       <span
                         className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${
@@ -169,7 +200,7 @@ export default function ExportLajulPdfModal({
             </div>
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-line bg-surface px-3.5 py-2.5">
-              {selectedBrand === "all" && (
+              {(isAllMode || selectedBrands.length > 1) && (
                 <label className="inline-flex items-center gap-2 text-xs text-ink cursor-pointer select-none">
                   <input
                     type="checkbox"
