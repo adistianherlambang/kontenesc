@@ -31,6 +31,7 @@ import LajulSidebar, {
   HistoryFilterMode,
   LajulStatusView,
 } from "@/components/LajulSidebar";
+import HistoryPeriodPicker from "@/components/HistoryPeriodPicker";
 import StoreSecurityGate from "@/components/StoreSecurityGate";
 import LoadingPage from "@/components/LoadingPage";
 
@@ -465,27 +466,14 @@ export default function LajulPage() {
                   </button>
                 </div>
 
-                {filterMode === "day" ? (
-                  <input
-                    type="date"
-                    aria-label="Pilih tanggal mobile"
-                    value={selectedDate}
-                    onChange={(e) => {
-                      if (e.target.value) handleSelectDate(e.target.value);
-                    }}
-                    className="input h-9 min-w-0 flex-1 text-xs"
-                  />
-                ) : (
-                  <input
-                    type="month"
-                    aria-label="Pilih bulan mobile"
-                    value={selectedMonth}
-                    onChange={(e) => {
-                      if (e.target.value) handleSelectMonth(e.target.value);
-                    }}
-                    className="input h-9 min-w-0 flex-1 text-xs"
-                  />
-                )}
+                <HistoryPeriodPicker
+                  mode={filterMode}
+                  selectedDate={selectedDate}
+                  selectedMonth={selectedMonth}
+                  onSelectDate={handleSelectDate}
+                  onSelectMonth={handleSelectMonth}
+                  compact
+                />
               </div>
 
               {/* Mobile Search Input Row */}

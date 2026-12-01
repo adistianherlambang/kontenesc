@@ -15,16 +15,13 @@ import {
   RefreshCw,
   Calendar,
   CalendarDays,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import { LajulBrandDoc, LajulMetrics } from "@/lib/firebase";
 import {
   formatDayLabelId,
   formatMonthLabelId,
-  shiftDateIso,
-  shiftMonthIso,
 } from "@/lib/lajulMetricsHelper";
+import HistoryPeriodPicker from "@/components/HistoryPeriodPicker";
 import CopyLajulModal from "@/components/CopyLajulModal";
 import ExportLajulPdfModal from "@/components/ExportLajulPdfModal";
 
@@ -194,84 +191,27 @@ export default function LajulSidebar({
               </button>
             </div>
 
-            {filterMode === "day" ? (
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => onSelectDate(shiftDateIso(selectedDate, -1))}
-                    aria-label="Hari sebelumnya"
-                    title="Hari sebelumnya"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-muted hover:bg-subtle hover:text-ink cursor-pointer"
-                  >
-                    <ChevronLeft className="size-4" />
-                  </button>
-                  <input
-                    type="date"
-                    aria-label="Pilih tanggal"
-                    value={selectedDate}
-                    onChange={(e) => {
-                      if (e.target.value) onSelectDate(e.target.value);
-                    }}
-                    className="input h-8 min-w-0 flex-1 px-2 py-1 text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => onSelectDate(shiftDateIso(selectedDate, 1))}
-                    aria-label="Hari berikutnya"
-                    title="Hari berikutnya"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-muted hover:bg-subtle hover:text-ink cursor-pointer"
-                  >
-                    <ChevronRight className="size-4" />
-                  </button>
-                </div>
+            <div className="space-y-1.5">
+              <HistoryPeriodPicker
+                mode={filterMode}
+                selectedDate={selectedDate}
+                selectedMonth={selectedMonth}
+                onSelectDate={onSelectDate}
+                onSelectMonth={onSelectMonth}
+              />
+              {filterMode === "day" ? (
                 <p className="px-1 text-[11px] font-medium text-ink">
                   {formatDayLabelId(selectedDate)}
                 </p>
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onSelectMonth(shiftMonthIso(selectedMonth, -1))
-                    }
-                    aria-label="Bulan sebelumnya"
-                    title="Bulan sebelumnya"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-muted hover:bg-subtle hover:text-ink cursor-pointer"
-                  >
-                    <ChevronLeft className="size-4" />
-                  </button>
-                  <input
-                    type="month"
-                    aria-label="Pilih bulan"
-                    value={selectedMonth}
-                    onChange={(e) => {
-                      if (e.target.value) onSelectMonth(e.target.value);
-                    }}
-                    className="input h-8 min-w-0 flex-1 px-2 py-1 text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onSelectMonth(shiftMonthIso(selectedMonth, 1))
-                    }
-                    aria-label="Bulan berikutnya"
-                    title="Bulan berikutnya"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-muted hover:bg-subtle hover:text-ink cursor-pointer"
-                  >
-                    <ChevronRight className="size-4" />
-                  </button>
-                </div>
+              ) : (
                 <p className="px-1 text-[11px] font-medium text-ink">
                   {formatMonthLabelId(selectedMonth)}
                   <span className="ml-1.5 font-normal text-muted">
                     ({monthDayCount} hari)
                   </span>
                 </p>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           <nav>
