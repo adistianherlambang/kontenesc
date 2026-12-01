@@ -10,7 +10,6 @@ import {
   BarChart3,
   Calendar,
   CalendarDays,
-  ChevronRight,
 } from "lucide-react";
 import { AllHistoryDoc } from "@/lib/firebase";
 import {
@@ -559,78 +558,6 @@ export default function LajulPage() {
                   ))}
                 </div>
               )}
-
-              {/* Daily Breakdown Table when filtering Per Bulan */}
-              {!isPeriodLoading &&
-                filterMode === "month" &&
-                monthDocs.length > 0 &&
-                selectedBrand === "Semua" &&
-                !searchQuery.trim() && (
-                  <section className="space-y-2">
-                    <div className="flex items-center justify-between px-0.5">
-                      <h3 className="text-xs font-semibold text-ink">
-                        Daftar Harian — {formatMonthLabelId(selectedMonth)}
-                      </h3>
-                      <span className="text-[11px] font-medium text-muted">
-                        {monthDocs.length} hari tercatat
-                      </span>
-                    </div>
-
-                    <div
-                      tabIndex={0}
-                      role="region"
-                      aria-label={`Daftar harian ${formatMonthLabelId(selectedMonth)}`}
-                      className="rounded-xl border border-line bg-canvas overflow-hidden shadow-xs"
-                    >
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-xs">
-                          <thead>
-                            <tr>
-                              <th className="th min-w-[190px]">Hari &amp; Tanggal</th>
-                              <th className="th w-24 text-right">Unit</th>
-                              <th className="th w-28 text-right">Cash</th>
-                              <th className="th w-28 text-right">Transfer</th>
-                              <th className="th w-28 text-right">Debit</th>
-                              <th className="th w-32 text-right">Total Payment</th>
-                              <th className="th w-10" />
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-line">
-                            {monthDocs.map((docItem) => (
-                              <tr
-                                key={docItem.date_iso}
-                                onClick={() => handleSelectDate(docItem.date_iso)}
-                                className="hover:bg-subtle/60 transition-colors cursor-pointer"
-                              >
-                                <td className="td font-medium text-ink">
-                                  {formatDayLabelId(docItem.date_iso)}
-                                </td>
-                                <td className="td text-right text-muted tabular-nums">
-                                  {docItem.metrics.unit_terjual} unit
-                                </td>
-                                <td className="td text-right text-muted tabular-nums">
-                                  {docItem.metrics.cash || "0"}
-                                </td>
-                                <td className="td text-right text-muted tabular-nums">
-                                  {docItem.metrics.transfer || "0"}
-                                </td>
-                                <td className="td text-right text-muted tabular-nums">
-                                  {docItem.metrics.debit || "0"}
-                                </td>
-                                <td className="td text-right font-semibold text-ink tabular-nums">
-                                  {docItem.metrics.total_payment || "0"}
-                                </td>
-                                <td className="td text-right text-faint">
-                                  <ChevronRight className="size-4 inline" />
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </section>
-                )}
 
               {/* Main Content */}
               {isPeriodLoading ? (
