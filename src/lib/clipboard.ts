@@ -22,3 +22,22 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
     return legacyCopyText(text);
   }
 }
+
+export async function copyImageBlobToClipboard(blob: Blob): Promise<boolean> {
+  if (
+    typeof window === "undefined" ||
+    !navigator.clipboard ||
+    typeof navigator.clipboard.write !== "function" ||
+    typeof ClipboardItem === "undefined"
+  ) {
+    return false;
+  }
+
+  try {
+    const item = new ClipboardItem({ [blob.type || "image/png"]: blob });
+    await navigator.clipboard.write([item]);
+    return true;
+  } catch {
+    return false;
+  }
+}

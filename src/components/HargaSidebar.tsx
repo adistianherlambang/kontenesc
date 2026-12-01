@@ -14,15 +14,19 @@ import {
   RefreshCw,
   Users,
   Store,
+  Image as ImageIcon,
 } from "lucide-react";
-import { HargaBrandGroup, HargaTierId } from "@/lib/firebase";
+import { HargaBrandGroup, HargaDoc, HargaTierId } from "@/lib/firebase";
 import CopyHargaModal from "@/components/CopyHargaModal";
+import HargaPosterModal from "@/components/HargaPosterModal";
 
 export type HargaStatusView = "all" | "cashback" | "normal";
 
 interface HargaSidebarProps {
   activeTier: HargaTierId;
   onSelectTier: (tier: HargaTierId) => void;
+  userDoc: HargaDoc | null;
+  konterDoc: HargaDoc | null;
   activeView: HargaStatusView;
   onSelectView: (view: HargaStatusView) => void;
   totalCount: number;
@@ -43,6 +47,8 @@ interface HargaSidebarProps {
 export default function HargaSidebar({
   activeTier,
   onSelectTier,
+  userDoc,
+  konterDoc,
   activeView,
   onSelectView,
   totalCount,
@@ -60,6 +66,7 @@ export default function HargaSidebar({
   onCloseMobile,
 }: HargaSidebarProps) {
   const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
+  const [isPosterModalOpen, setIsPosterModalOpen] = useState(false);
 
   const views: {
     id: HargaStatusView;
@@ -226,6 +233,17 @@ export default function HargaSidebar({
                 type="button"
                 onClick={() => {
                   onCloseMobile();
+                  setIsPosterModalOpen(true);
+                }}
+                className="nav-item"
+              >
+                <ImageIcon className="size-4 shrink-0" />
+                <span className="truncate">Buat Poster</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onCloseMobile();
                   setIsCopyModalOpen(true);
                 }}
                 className="nav-item"
@@ -303,6 +321,17 @@ export default function HargaSidebar({
           brands={brands}
           tier={activeTier}
           updatedLabel={updatedLabel}
+          defaultBrand={selectedBrand}
+        />
+      )}
+
+      {isPosterModalOpen && (
+        <HargaPosterModal
+          isOpen={true}
+          onClose={() => setIsPosterModalOpen(false)}
+          userDoc={userDoc}
+          konterDoc={konterDoc}
+          defaultTier={activeTier}
           defaultBrand={selectedBrand}
         />
       )}

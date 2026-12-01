@@ -192,6 +192,8 @@ export default function HargaPage() {
           <HargaSidebar
             activeTier={activeTier}
             onSelectTier={setActiveTier}
+            userDoc={userDoc}
+            konterDoc={konterDoc}
             activeView={activeView}
             onSelectView={setActiveView}
             totalCount={totalCount}
