@@ -367,6 +367,15 @@ const HISTORY_BRAND_ORDER = [
   "acc",
 ];
 
+// Matches branded accessory items stored under phone brands (e.g. "SAMSUNG TA 25W BLACK",
+// "XIAOMI EARPHONE TYPE C", "SAMSUNG BUDS CORE", "INFINIX XWATCH H5 PRO", "SILICONE CASE").
+const ACCESSORY_RINCIAN_REGEX =
+  /\b(?:ta\.?\s*\d+\s*w|ta\b.*\b(?:type\s*c|usb|cable|kabel|mobil|adapter|adaptor|charger)|adapter|adaptor|charger|power\s*bank|powerbank|kabel|cable|buds|galaxy\s*buds|xbuds|tws|earphone|earbuds|headset|headphone|airpods|watch|xwatch|smartwatch|smart\s*band|fit\s*3|mi\s*band|silicone\s*case|kindsuit\s*case|clear\s*case|case|casing|cover|tempered\s*glass|hydrogel|anti\s*gores|antigores|screen\s*protector|holder|stylus|pencil)\b/i;
+
+export function isAccessoryTransactionRincian(rincian: string): boolean {
+  return ACCESSORY_RINCIAN_REGEX.test(rincian || "");
+}
+
 function normalizeHistoryMetrics(raw: unknown): LajulMetrics {
   const m = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   return {
@@ -391,55 +400,96 @@ function normalizeHistoryBrands(
 ): LajulBrandDoc[] {
   if (!rawBrands || typeof rawBrands !== "object") return [];
 
-  const entries = Object.entries(rawBrands as Record<string, unknown>).map(
-    ([brandKey, val]) => {
-      const entry = (val && typeof val === "object" ? val : {}) as Record<
+  const movedAccTx: LajulTransaksi[] = [];
+  let accBrandEntry: LajulBrandDoc | null = null;
+  const nonAccEntries: LajulBrandDoc[] = [];
+
+  for (const [brandKey, val] of Object.entries(
+    rawBrands as Record<string, unknown>
+  )) {
+    const entry = (val && typeof val === "object" ? val : {}) as Record<
+      string,
+      unknown
+    >;
+    const rawTx = Array.isArray(entry.transaksi) ? entry.transaksi : [];
+    const parsedTx: LajulTransaksi[] = rawTx.map((item, idx) => {
+      const tx = (item && typeof item === "object" ? item : {}) as Record<
         string,
         unknown
       >;
-      const rawTx = Array.isArray(entry.transaksi) ? entry.transaksi : [];
-      const transaksi: LajulTransaksi[] = rawTx.map((item, idx) => {
-        const tx = (item && typeof item === "object" ? item : {}) as Record<
-          string,
-          unknown
-        >;
-        return {
-          no: typeof tx.no === "number" ? tx.no : Number(tx.no) || idx + 1,
-          rincian: typeof tx.rincian === "string" ? tx.rincian : "",
-          ...(typeof tx.komentar === "string" && tx.komentar.trim()
-            ? { komentar: tx.komentar }
-            : {}),
-          user: typeof tx.user === "string" ? tx.user : "",
-          metode: typeof tx.metode === "string" ? tx.metode : "",
-          harga: Number(tx.harga) || 0,
-        };
-      });
-
-      const keyLower = brandKey.toLowerCase();
       return {
-        brand_key: keyLower,
-        brand_name:
-          typeof entry.brand_name === "string" && entry.brand_name.trim()
-            ? entry.brand_name
-            : brandKey.toUpperCase(),
-        tanggal,
-        no_sell:
-          typeof entry.no_sell === "boolean"
-            ? entry.no_sell
-            : transaksi.length === 0,
-        total_transaksi: Number(entry.total_transaksi) || transaksi.length,
-        transaksi,
+        no: typeof tx.no === "number" ? tx.no : Number(tx.no) || idx + 1,
+        rincian: typeof tx.rincian === "string" ? tx.rincian : "",
+        ...(typeof tx.komentar === "string" && tx.komentar.trim()
+          ? { komentar: tx.komentar }
+          : {}),
+        user: typeof tx.user === "string" ? tx.user : "",
+        metode: typeof tx.metode === "string" ? tx.metode : "",
+        harga: Number(tx.harga) || 0,
       };
-    }
-  );
+    });
 
-  entries.sort((a, b) => {
+    const keyLower = brandKey.toLowerCase();
+    const brandName =
+      typeof entry.brand_name === "string" && entry.brand_name.trim()
+        ? entry.brand_name
+        : brandKey.toUpperCase();
+
+    if (keyLower === "acc") {
+      accBrandEntry = {
+        brand_key: "acc",
+        brand_name: brandName,
+        tanggal,
+        no_sell: parsedTx.length === 0,
+        total_transaksi: parsedTx.length,
+        transaksi: parsedTx,
+      };
+      continue;
+    }
+
+    const hpTx: LajulTransaksi[] = [];
+    for (const tx of parsedTx) {
+      if (isAccessoryTransactionRincian(tx.rincian)) {
+        movedAccTx.push(tx);
+      } else {
+        hpTx.push(tx);
+      }
+    }
+
+    const renumberedHpTx = hpTx.map((tx, idx) => ({ ...tx, no: idx + 1 }));
+    nonAccEntries.push({
+      brand_key: keyLower,
+      brand_name: brandName,
+      tanggal,
+      no_sell: renumberedHpTx.length === 0,
+      total_transaksi: renumberedHpTx.length,
+      transaksi: renumberedHpTx,
+    });
+  }
+
+  const combinedAccTx = [
+    ...(movedAccTx),
+    ...(accBrandEntry?.transaksi || []),
+  ].map((tx, idx) => ({ ...tx, no: idx + 1 }));
+
+  if (accBrandEntry || combinedAccTx.length > 0) {
+    nonAccEntries.push({
+      brand_key: "acc",
+      brand_name: accBrandEntry?.brand_name || "ACC",
+      tanggal,
+      no_sell: combinedAccTx.length === 0,
+      total_transaksi: combinedAccTx.length,
+      transaksi: combinedAccTx,
+    });
+  }
+
+  nonAccEntries.sort((a, b) => {
     const idxA = HISTORY_BRAND_ORDER.indexOf(a.brand_key);
     const idxB = HISTORY_BRAND_ORDER.indexOf(b.brand_key);
     return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
   });
 
-  return entries;
+  return nonAccEntries;
 }
 
 function parseAllHistorySnapshot(
