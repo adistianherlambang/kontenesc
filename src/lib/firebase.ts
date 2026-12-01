@@ -669,6 +669,102 @@ export async function getLatestHistoryDocFromDb(): Promise<AllHistoryDoc | null>
 }
 
 // ============================================================================
+// HARGA (PRICE LIST) COLLECTION
+// ============================================================================
+
+export type HargaTierId = "user" | "konter";
+
+export interface HargaDbItem {
+  tipe: string;
+  nama?: string;
+  ram: string;
+  harga: number;
+  cashback: number;
+}
+
+export interface HargaBrandGroup {
+  merk: string;
+  detail: HargaDbItem[];
+}
+
+export interface HargaDoc {
+  id: string;
+  source_file: string;
+  total_units: number;
+  updated_at: string;
+  file_hash?: string;
+  brands: HargaBrandGroup[];
+}
+
+export const HARGA_COLLECTION = "harga";
+
+function normalizeHargaBrands(raw: unknown): HargaBrandGroup[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((b): b is Record<string, unknown> => Boolean(b && typeof b === "object"))
+    .map((b) => {
+      const merk =
+        typeof b.merk === "string" && b.merk.trim() ? b.merk.trim() : "LAINNYA";
+      const rawDetail = Array.isArray(b.detail) ? b.detail : [];
+      const detail: HargaDbItem[] = rawDetail
+        .filter(
+          (item): item is Record<string, unknown> =>
+            Boolean(item && typeof item === "object")
+        )
+        .map((item) => ({
+          tipe: typeof item.tipe === "string" ? item.tipe.trim() : "",
+          ...(typeof item.nama === "string" && item.nama.trim()
+            ? { nama: item.nama.trim() }
+            : {}),
+          ram: typeof item.ram === "string" ? item.ram.trim() : "",
+          harga: Number(item.harga) || 0,
+          cashback: Number(item.cashback) || 0,
+        }));
+      return { merk, detail };
+    });
+}
+
+export async function getHargaFromDb(
+  throwOnError = false
+): Promise<{ user: HargaDoc | null; konter: HargaDoc | null }> {
+  try {
+    const q = query(collection(db, HARGA_COLLECTION));
+    const snapshot = throwOnError
+      ? await fetchCollectionReliable(q)
+      : await getDocs(q);
+
+    let user: HargaDoc | null = null;
+    let konter: HargaDoc | null = null;
+
+    snapshot.docs.forEach((docSnap) => {
+      const d = docSnap.data() as Record<string, unknown>;
+      const parsed: HargaDoc = {
+        id: docSnap.id,
+        source_file:
+          typeof d.source_file === "string" ? d.source_file : "",
+        total_units: Number(d.total_units) || 0,
+        updated_at:
+          typeof d.updated_at === "string" ? d.updated_at : "",
+        ...(typeof d.file_hash === "string" ? { file_hash: d.file_hash } : {}),
+        brands: normalizeHargaBrands(d.brands),
+      };
+
+      if (docSnap.id.toLowerCase() === "user") {
+        user = parsed;
+      } else if (docSnap.id.toLowerCase() === "konter") {
+        konter = parsed;
+      }
+    });
+
+    return { user, konter };
+  } catch (err) {
+    console.warn("Error fetching harga:", err);
+    if (throwOnError) throw err;
+    return { user: null, konter: null };
+  }
+}
+
+// ============================================================================
 // PROMPT TEMPLATES COLLECTION
 // ============================================================================
 

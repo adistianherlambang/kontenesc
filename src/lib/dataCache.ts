@@ -1,9 +1,11 @@
 import {
   AllHistoryDoc,
   ContentItem,
+  HargaDoc,
   StokItem,
   StokSummary,
   getContentsFromDb,
+  getHargaFromDb,
   getHistoryByDateFromDb,
   getHistoryByMonthFromDb,
   getLatestHistoryDocFromDb,
@@ -15,6 +17,7 @@ import { INITIAL_BRIEF_DATA } from "@/lib/initialData";
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const CACHE_KEY_CONTENTS = "semarang_cell_cache_contents_v2";
 const CACHE_KEY_STOK = "semarang_cell_cache_stok_v3";
+const CACHE_KEY_HARGA = "semarang_cell_cache_harga_v1";
 const CACHE_KEY_HISTORY_MONTH_PREFIX = "semarang_cell_cache_history_month_v3_";
 const CACHE_KEY_HISTORY_DAY_PREFIX = "semarang_cell_cache_history_day_v3_";
 const CACHE_KEY_HISTORY_LATEST = "semarang_cell_cache_history_latest_v3";
@@ -27,6 +30,11 @@ interface CacheEntry<T> {
 export interface StokCachePayload {
   items: StokItem[];
   summary: StokSummary | null;
+}
+
+export interface HargaCachePayload {
+  user: HargaDoc | null;
+  konter: HargaDoc | null;
 }
 
 const memoryCache = new Map<string, CacheEntry<unknown>>();
@@ -267,6 +275,20 @@ export async function fetchContentsCached(
   } catch {
     return { items: INITIAL_BRIEF_DATA, fromCache: true };
   }
+}
+
+export async function fetchHargaCached(
+  force = false
+): Promise<HargaCachePayload & { fromCache: boolean }> {
+  const { data, fromCache } = await fetchWithCache<HargaCachePayload>(
+    CACHE_KEY_HARGA,
+    () => getHargaFromDb(true),
+    {
+      force,
+      isValid: (d) => Boolean(d.user || d.konter),
+    }
+  );
+  return { ...data, fromCache };
 }
 
 export function setContentsCache(items: ContentItem[]): void {

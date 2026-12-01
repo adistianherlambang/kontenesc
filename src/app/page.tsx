@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Layers, Smartphone, BarChart3, ChevronRight } from "lucide-react";
+import { Layers, Smartphone, BarChart3, Tag, ChevronRight } from "lucide-react";
 
 const MENUS = [
   {
@@ -14,6 +14,11 @@ const MENUS = [
     label: "Stok",
     href: "/stok",
     icon: Smartphone,
+  },
+  {
+    label: "Daftar Harga",
+    href: "/harga",
+    icon: Tag,
   },
   {
     label: "Laporan Penjualan",

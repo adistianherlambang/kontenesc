@@ -34,6 +34,11 @@ service cloud.firestore {
     // Description: Daily sales history reports keyed by YYYY-MM-DD, managed via backend / Admin SDK.
     // Permissions: Public read; client writes disabled (managed via server / Admin SDK).
     //
+    // Collection: harga
+    // Document ID: tierId (e.g., 'user', 'konter')
+    // Description: Price lists ('user' and 'konter'), managed via backend / Admin SDK.
+    // Permissions: Public read; client writes disabled (managed via server / Admin SDK).
+    //
     // Collection: prompt_templates
     // Document ID: templateId (e.g., 'content_prompt', 1..100 chars)
     // Description: Shared editable prompt templates for the "Buat Prompt" tool.
@@ -103,6 +108,14 @@ service cloud.firestore {
     // Read: Publik untuk kebutuhan visualisasi report toko
     // Write: Hanya melalui backend / Admin SDK (ditolak untuk client SDK langsung)
     match /allHistory/{dateIso} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Koleksi harga: Daftar harga ('user' dan 'konter')
+    // Read: Publik untuk kebutuhan katalog harga toko
+    // Write: Hanya melalui backend / Admin SDK (ditolak untuk client SDK langsung)
+    match /harga/{tierId} {
       allow read: if true;
       allow write: if false;
     }
