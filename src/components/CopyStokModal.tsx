@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { StokItem } from "@/lib/firebase";
 import { BRAND_LIST, getBrandConfig } from "@/lib/brandLogos";
+import { isAccItem } from "@/lib/stokHelpers";
 import WhatsAppCopyModal, {
   WhatsAppPickerChoice,
 } from "@/components/WhatsAppCopyModal";
@@ -142,6 +143,12 @@ export default function CopyStokModal({
 
     for (const item of items) {
       if ((item.total_stok || 0) <= 0) continue;
+      if (isAccItem(item)) {
+        const existingAcc = grouped.get("acc") || [];
+        existingAcc.push(item);
+        grouped.set("acc", existingAcc);
+        continue;
+      }
       const normalized = (item.brand || "Lainnya").trim().toLowerCase();
       const config = getBrandConfig(normalized);
       const existing = grouped.get(config.slug) || [];
@@ -159,6 +166,17 @@ export default function CopyStokModal({
         items: list,
       };
     });
+
+    const accList = grouped.get("acc") || [];
+    grouped.delete("acc");
+    if (accList.length > 0) {
+      result.push({
+        slug: "acc",
+        name: "ACC",
+        totalUnits: accList.reduce((sum, it) => sum + (it.total_stok || 0), 0),
+        items: accList,
+      });
+    }
 
     for (const [slug, list] of grouped.entries()) {
       const displayName = list[0]?.brand || toTitleCase(slug);

@@ -2,14 +2,14 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
-import { Menu, ChevronDown, Smartphone, Headphones } from "lucide-react";
+import { Menu, Smartphone, Headphones } from "lucide-react";
 import { StokItem, StokSummary } from "@/lib/firebase";
 import { fetchStokCached } from "@/lib/dataCache";
 import {
   computeStokTotals,
   getBrandCategoryCounts,
 } from "@/lib/stokHelpers";
-import { BrandLogo, BRAND_LIST } from "@/lib/brandLogos";
+import { BrandLogo, BRAND_LIST, ACC_BRAND_INFO } from "@/lib/brandLogos";
 import StokSidebar from "@/components/StokSidebar";
 import StoreSecurityGate from "@/components/StoreSecurityGate";
 import LoadingPage from "@/components/LoadingPage";
@@ -256,57 +256,54 @@ export default function StokOverviewPage() {
                       </div>
                     </Link>
 
-                    <details className="stok-disclosure border-t border-line bg-surface">
-                      <summary className="flex items-center gap-2 px-3.5 py-2.5 text-xs font-medium text-ink cursor-pointer select-none hover:bg-subtle transition-colors">
-                        <ChevronDown
-                          className="stok-disclosure-chevron size-3.5 text-muted shrink-0"
+                    <Link
+                      href={`/stok/${slug}`}
+                      className="flex items-center justify-between gap-2 border-t border-line bg-surface px-3.5 py-2.5 text-xs text-ink hover:bg-subtle transition-colors"
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Smartphone
+                          className="size-3.5 text-muted shrink-0"
                           aria-hidden="true"
                         />
-                        <span className="truncate">Handphone &amp; ACC</span>
-                        <span className="ml-auto text-[11px] font-semibold text-muted tabular-nums shrink-0">
-                          {counts.total} unit
-                        </span>
-                      </summary>
-
-                      <div className="border-t border-line bg-canvas divide-y divide-line">
-                        <Link
-                          href={`/stok/${slug}?kategori=handphone`}
-                          className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs text-ink hover:bg-subtle transition-colors"
-                        >
-                          <span className="flex items-center gap-2 min-w-0">
-                            <Smartphone
-                              className="size-3.5 text-muted shrink-0"
-                              aria-hidden="true"
-                            />
-                            <span className="font-medium truncate">
-                              Handphone
-                            </span>
-                          </span>
-                          <span className="text-[11px] font-semibold text-muted tabular-nums shrink-0">
-                            {counts.hp} unit
-                          </span>
-                        </Link>
-
-                        <Link
-                          href={`/stok/${slug}?kategori=acc`}
-                          className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs text-ink hover:bg-subtle transition-colors"
-                        >
-                          <span className="flex items-center gap-2 min-w-0">
-                            <Headphones
-                              className="size-3.5 text-muted shrink-0"
-                              aria-hidden="true"
-                            />
-                            <span className="font-medium truncate">ACC</span>
-                          </span>
-                          <span className="text-[11px] font-semibold text-muted tabular-nums shrink-0">
-                            {counts.acc} unit
-                          </span>
-                        </Link>
-                      </div>
-                    </details>
+                        <span className="font-medium truncate">Handphone</span>
+                      </span>
+                      <span className="text-[11px] font-semibold text-muted tabular-nums shrink-0">
+                        {counts.hp} unit
+                      </span>
+                    </Link>
                   </article>
                 );
               })}
+
+              <article className="flex flex-col rounded-2xl border border-line bg-canvas overflow-hidden shadow-2xs hover:shadow-sm transition-shadow">
+                <Link
+                  href="/stok/acc"
+                  style={{ backgroundColor: ACC_BRAND_INFO.bgColor }}
+                  className="group relative w-full p-4 sm:p-5 flex items-center justify-center min-h-[80px] sm:min-h-[88px] transition-opacity hover:opacity-95 active:scale-[0.99]"
+                >
+                  <BrandLogo
+                    brand="acc"
+                    color={ACC_BRAND_INFO.logoColor}
+                    className="scale-110"
+                  />
+                </Link>
+
+                <Link
+                  href="/stok/acc"
+                  className="flex items-center justify-between gap-2 border-t border-line bg-surface px-3.5 py-2.5 text-xs text-ink hover:bg-subtle transition-colors"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Headphones
+                      className="size-3.5 text-muted shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="font-medium truncate">Aksesoris</span>
+                  </span>
+                  <span className="text-[11px] font-semibold text-muted tabular-nums shrink-0">
+                    {stokTotals.totalAccUnits} unit
+                  </span>
+                </Link>
+              </article>
             </div>
           </div>
         </main>

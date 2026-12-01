@@ -12,6 +12,7 @@ export function generateStaticParams() {
     { brand: "realme" },
     { brand: "tecno" },
     { brand: "nokia" },
+    { brand: "acc" },
   ];
 }
 

@@ -38,17 +38,20 @@ export function computeStokTotals(
     let totalAccUnits = 0;
 
     for (const item of items) {
-      const brand = (item.brand || "Lainnya").trim();
       const qty = item.total_stok || 0;
-      brandTotals[brand] = (brandTotals[brand] || 0) + qty;
       if (isAccItem(item)) {
-        accBrandTotals[brand] = (accBrandTotals[brand] || 0) + qty;
+        const accBrand = (item.brand || "Lainnya").trim();
+        accBrandTotals[accBrand] = (accBrandTotals[accBrand] || 0) + qty;
         totalAccUnits += qty;
       } else {
+        const brand = (item.brand || "Lainnya").trim();
         hpBrandTotals[brand] = (hpBrandTotals[brand] || 0) + qty;
+        brandTotals[brand] = (brandTotals[brand] || 0) + qty;
         totalHpUnits += qty;
       }
     }
+
+    brandTotals["ACC"] = totalAccUnits;
 
     return {
       brandTotals,
@@ -62,21 +65,14 @@ export function computeStokTotals(
 
   const hpBrandTotals = summary?.brand_totals || {};
   const accBrandTotals = summary?.acc_brand_totals || {};
-  const brandTotals: Record<string, number> = { ...hpBrandTotals };
-
-  for (const [brand, qty] of Object.entries(accBrandTotals)) {
-    const existingKey = Object.keys(brandTotals).find(
-      (k) => k.toLowerCase() === brand.toLowerCase()
-    );
-    if (existingKey) {
-      brandTotals[existingKey] += qty;
-    } else {
-      brandTotals[brand] = qty;
-    }
-  }
-
   const totalHpUnits = summary?.total_units || 0;
   const totalAccUnits = summary?.total_units_acc || 0;
+
+  // Keep handphone brands strictly separated from ACC
+  const brandTotals: Record<string, number> = {
+    ...hpBrandTotals,
+    ACC: totalAccUnits,
+  };
 
   return {
     brandTotals,
@@ -92,8 +88,10 @@ export function getBrandCategoryCounts(
   totals: ComputedStokTotals,
   brandName: string
 ): { total: number; hp: number; acc: number } {
+  if (brandName.trim().toLowerCase() === "acc") {
+    return { total: totals.totalAccUnits, hp: 0, acc: totals.totalAccUnits };
+  }
   const hp = lookupBrandCount(totals.hpBrandTotals, brandName);
   const acc = lookupBrandCount(totals.accBrandTotals, brandName);
-  const total = lookupBrandCount(totals.brandTotals, brandName) || hp + acc;
-  return { total, hp, acc };
+  return { total: hp, hp, acc };
 }

@@ -134,6 +134,18 @@ export default function StokSidebar({
                   </Link>
                 );
               })}
+
+              <Link
+                href="/stok/acc"
+                data-active={activeBrand.toLowerCase() === "acc"}
+                onClick={onCloseMobile}
+                className="nav-item"
+              >
+                <BrandLogo brand="acc" className="shrink-0" />
+                <span className="nav-count">
+                  {brandTotals.ACC ?? totalAccUnits ?? 0}
+                </span>
+              </Link>
             </div>
           </nav>
 

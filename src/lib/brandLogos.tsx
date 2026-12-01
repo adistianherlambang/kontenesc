@@ -1,4 +1,5 @@
 import React from "react";
+import { Headphones } from "lucide-react";
 
 export interface BrandInfo {
   slug: string;
@@ -18,8 +19,15 @@ export const BRAND_LIST: BrandInfo[] = [
   { slug: "nokia", name: "Nokia", bgColor: "#184797", logoColor: "#FFFFFF" },
 ];
 
+export const ACC_BRAND_INFO: BrandInfo = {
+  slug: "acc",
+  name: "ACC",
+  bgColor: "#18181B",
+  logoColor: "#FFFFFF",
+};
+
 export const BRAND_CONFIGS: Record<string, BrandInfo> = Object.fromEntries(
-  BRAND_LIST.map((b) => [b.slug, b])
+  [...BRAND_LIST, ACC_BRAND_INFO].map((b) => [b.slug, b])
 );
 
 export function getBrandConfig(brandKeyOrName: string): BrandInfo {
@@ -121,6 +129,17 @@ export function BrandLogo({
         <svg className={className} viewBox="0 0 201 34" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M9.69205 33.567H0V0.528564H16.7254L35.9398 25.2055V0.528564H45.6318V33.567H29.2333L9.69205 8.48886V33.567ZM91.9236 23.3523C91.9236 27.9311 91.1065 29.5231 89.7614 31.0451C87.7313 33.2995 84.752 34 78.9883 34H62.4578C56.6941 34 53.7148 33.3059 51.6532 31.0451C50.3081 29.5168 49.491 27.9629 49.491 23.3523V10.6158C49.491 6.03708 50.3081 4.44502 51.6532 2.95486C53.7148 0.668663 56.6941 0 62.4578 0H78.9883C84.7143 0 87.7313 0.662295 89.7614 2.95486C91.1065 4.44502 91.9236 6.03708 91.9236 10.6477V23.3523ZM78.5672 25.6385C80.7922 25.6385 81.5464 25.5048 82.1059 25.0081C82.5961 24.5432 82.8287 23.9828 82.8287 22.0214V11.9404C82.8287 10.0172 82.6024 9.41862 82.1059 8.98558C81.5464 8.48886 80.7985 8.35512 78.5672 8.35512H62.8537C60.6602 8.35512 59.8745 8.48886 59.3528 8.98558C58.8311 9.41862 58.63 10.0109 58.63 11.9404V22.0214C58.63 23.9764 58.8562 24.5432 59.3528 25.0081C59.8745 25.5048 60.6602 25.6385 62.8537 25.6385H78.5672ZM106.003 0.534929V33.5733H95.8897V0.534929H106.003ZM123.093 0.534929H136.418L118.41 15.9906L138.737 33.567H124.432L106.003 16.3536L123.093 0.566771V0.534929ZM140.604 0.566771H150.717V33.567H140.604V0.566771ZM189.284 33.567L186.273 27.8292H166.694L163.747 33.567H152.584L170.491 0.528564H183.062L201 33.567H189.284ZM170.233 20.6649H182.804L176.518 8.69264L170.233 20.6649Z" fill={color || "#184797"} />
         </svg>
+      );
+
+    case "acc":
+      return (
+        <span
+          className={`inline-flex items-center gap-1.5 font-bold tracking-wide uppercase ${className}`}
+          style={{ color: color || "#18181B" }}
+        >
+          <Headphones className="size-4 shrink-0" aria-hidden="true" />
+          <span className="text-sm leading-none">ACC</span>
+        </span>
       );
 
     default:
