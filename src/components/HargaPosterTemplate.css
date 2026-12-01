@@ -1,0 +1,245 @@
+/* Edit styling poster di file ini sesuka hati */
+
+.poster-root {
+  --poster-bg-top: #0d63ff;
+  --poster-bg-bottom: #003ec7;
+  --poster-ribbon: #f4f7ff;
+  --poster-title-fill: #ffffff;
+  --poster-title-stroke: #141b38;
+  --poster-pill-bg: #00b843;
+  --poster-pill-border: #141b38;
+  --poster-pill-text: #ffffff;
+  --poster-board-bg: #1f2670;
+  --poster-board-border: #0c1238;
+  --poster-text: #ffffff;
+  --poster-subtext: #c7d2fe;
+  --poster-ram-bg: #f44e1e;
+  --poster-ram-text: #ffffff;
+  --poster-cb-bg: #00b843;
+  --poster-cb-text: #ffffff;
+  --poster-divider: rgba(255, 255, 255, 0.14);
+  --poster-footer-left-bg: #1a2266;
+  --poster-footer-left-text: #ffffff;
+  --poster-footer-right-bg: #00b843;
+  --poster-footer-right-text: #ffffff;
+
+  position: relative;
+  width: 1080px;
+  padding: 40px 44px 36px;
+  background: linear-gradient(180deg, var(--poster-bg-top), var(--poster-bg-bottom));
+  color: var(--poster-text);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.poster-root[data-theme="light"] {
+  --poster-bg-top: #f8fafc;
+  --poster-bg-bottom: #eef2f6;
+  --poster-ribbon: #e2e8f0;
+  --poster-title-fill: #0f172a;
+  --poster-title-stroke: #ffffff;
+  --poster-pill-bg: #1f6fb6;
+  --poster-pill-border: #0f172a;
+  --poster-pill-text: #ffffff;
+  --poster-board-bg: #ffffff;
+  --poster-board-border: #cbd5e1;
+  --poster-text: #0f172a;
+  --poster-subtext: #64748b;
+  --poster-divider: #e2e8f0;
+  --poster-footer-left-bg: #0f172a;
+  --poster-footer-right-bg: #16a34a;
+}
+
+.poster-root[data-theme="dark"] {
+  --poster-bg-top: #0f172a;
+  --poster-bg-bottom: #070b14;
+  --poster-ribbon: #1e293b;
+  --poster-title-fill: #f8fafc;
+  --poster-title-stroke: #020617;
+  --poster-pill-bg: #2563eb;
+  --poster-pill-border: #020617;
+  --poster-pill-text: #ffffff;
+  --poster-board-bg: #131c33;
+  --poster-board-border: #243252;
+  --poster-text: #f8fafc;
+  --poster-subtext: #94a3b8;
+  --poster-divider: rgba(148, 163, 184, 0.18);
+  --poster-footer-left-bg: #1e293b;
+  --poster-footer-right-bg: #16a34a;
+}
+
+/* Header */
+.poster-header {
+  position: relative;
+  text-align: center;
+  padding: 8px 0 26px;
+}
+
+.poster-title {
+  margin: 0;
+  font-size: 52px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--poster-title-fill);
+  -webkit-text-stroke: 8px var(--poster-title-stroke);
+  paint-order: stroke fill;
+}
+
+.poster-badge {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 7px 24px;
+  border-radius: 9999px;
+  background: var(--poster-pill-bg);
+  border: 3px solid var(--poster-pill-border);
+  color: var(--poster-pill-text);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* Board */
+.poster-board {
+  background: var(--poster-board-bg);
+  border: 3px solid var(--poster-board-border);
+  border-radius: 26px;
+  padding: 28px 30px;
+}
+
+.poster-columns {
+  column-count: 3;
+  column-gap: 32px;
+}
+
+.poster-columns[data-cols="1"] {
+  column-count: 1;
+}
+
+.poster-columns[data-cols="2"] {
+  column-count: 2;
+}
+
+/* Brand Block */
+.poster-brand-block {
+  break-inside: avoid;
+  margin-bottom: 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--poster-divider);
+}
+
+.poster-brand-block:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.poster-brand-pill {
+  display: inline-block;
+  margin-bottom: 12px;
+  padding: 6px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: #2563eb;
+  color: #ffffff;
+}
+
+/* Model & Variants */
+.poster-model-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.poster-model-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--poster-text);
+  line-height: 1.25;
+}
+
+.poster-model-sub {
+  margin: 2px 0 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--poster-subtext);
+}
+
+.poster-variants {
+  margin-top: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.poster-variant-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.poster-ram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--poster-ram-bg);
+  color: var(--poster-ram-text);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.poster-price {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--poster-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.poster-cb {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--poster-cb-bg);
+  color: var(--poster-cb-text);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* Footer */
+.poster-footer {
+  margin-top: 22px;
+  display: flex;
+  align-items: stretch;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid var(--poster-board-border);
+}
+
+.poster-footer-left {
+  width: 240px;
+  padding: 15px 18px;
+  background: var(--poster-footer-left-bg);
+  color: var(--poster-footer-left-text);
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.poster-footer-right {
+  flex: 1;
+  padding: 15px 22px;
+  background: var(--poster-footer-right-bg);
+  color: var(--poster-footer-right-text);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}

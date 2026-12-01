@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef } from "react";
+import { toBlob } from "html-to-image";
 import {
   Image as ImageIcon,
   Download,
@@ -14,10 +15,9 @@ import {
 import Modal from "@/components/Modal";
 import { HargaDoc, HargaTierId } from "@/lib/firebase";
 import { copyImageBlobToClipboard } from "@/lib/clipboard";
-import {
+import HargaPosterTemplate, {
   PosterThemeId,
-  renderHargaPosterCanvas,
-} from "@/lib/hargaPosterHelper";
+} from "@/components/HargaPosterTemplate";
 
 interface HargaPosterModalProps {
   isOpen: boolean;
@@ -76,18 +76,13 @@ export default function HargaPosterModal({
     return [];
   });
 
-  const [posterResult, setPosterResult] = useState<{
-    url: string;
-    blob: Blob;
-    filename: string;
-    key: string;
-  } | null>(null);
-  const [renderError, setRenderError] = useState<string | null>(null);
+  const posterRef = useRef<HTMLDivElement>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const [copyFeedback, setCopyFeedback] = useState<{
     ok: boolean;
     message: string;
-    forKey: string;
     repeat: boolean;
   } | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -103,69 +98,9 @@ export default function HargaPosterModal({
     [activeDoc?.updated_at]
   );
 
-  const renderKey = JSON.stringify({
-    tier,
-    theme,
-    deductCashback,
-    fullRupiah,
-    selectedBrands,
-    updated: activeDoc?.updated_at || "",
-    brandCount: activeDoc?.brands.length || 0,
-  });
-
-  useEffect(() => {
-    if (!isOpen || !activeDoc || activeDoc.brands.length === 0) return;
-
-    let cancelled = false;
-    let generatedUrl = "";
-
-    renderHargaPosterCanvas({
-      tier,
-      brands: activeDoc.brands,
-      updatedLabel,
-      theme,
-      deductCashback,
-      fullRupiah,
-      selectedBrands,
-    })
-      .then(({ blob, filename }) => {
-        if (cancelled) return;
-        generatedUrl = URL.createObjectURL(blob);
-        setRenderError(null);
-        setPosterResult({
-          url: generatedUrl,
-          blob,
-          filename,
-          key: renderKey,
-        });
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setRenderError(
-          err instanceof Error ? err.message : "Gagal membuat poster."
-        );
-      });
-
-    return () => {
-      cancelled = true;
-      if (generatedUrl) URL.revokeObjectURL(generatedUrl);
-    };
-  }, [
-    isOpen,
-    activeDoc,
-    tier,
-    updatedLabel,
-    theme,
-    deductCashback,
-    fullRupiah,
-    selectedBrands,
-    renderKey,
-  ]);
-
   const brands = activeDoc?.brands || [];
   const isAllBrands = selectedBrands.length === 0;
-  const isRendering =
-    Boolean(activeDoc && brands.length > 0) && posterResult?.key !== renderKey;
+  const hasData = Boolean(activeDoc && brands.length > 0);
 
   const toggleBrand = (merk: string) => {
     const key = merk.toLowerCase();
@@ -177,42 +112,72 @@ export default function HargaPosterModal({
     });
   };
 
+  const capturePosterBlob = async (): Promise<Blob> => {
+    if (!posterRef.current) {
+      throw new Error("Elemen poster belum siap.");
+    }
+    const blob = await toBlob(posterRef.current, {
+      pixelRatio: 2,
+      cacheBust: true,
+    });
+    if (!blob) {
+      throw new Error("Gagal mengonversi poster menjadi PNG.");
+    }
+    return blob;
+  };
+
   const handleCopyImage = async () => {
-    if (!posterResult) return;
-    const ok = await copyImageBlobToClipboard(posterResult.blob);
-    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    const message = ok
-      ? "Gambar poster tersalin ke clipboard"
-      : "Browser tidak mendukung salin gambar langsung, gunakan Download PNG";
-    setCopyFeedback((prev) => ({
-      ok,
-      message,
-      forKey: posterResult.key,
-      repeat: Boolean(
-        prev && prev.forKey === posterResult.key && prev.message === message && !prev.repeat
-      ),
-    }));
-    copyTimerRef.current = setTimeout(() => {
-      setCopyFeedback(null);
-    }, 2500);
+    if (!hasData || isExporting) return;
+    setIsExporting(true);
+    setExportError(null);
+    try {
+      const blob = await capturePosterBlob();
+      const ok = await copyImageBlobToClipboard(blob);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      const message = ok
+        ? "Gambar poster tersalin ke clipboard"
+        : "Browser tidak mendukung salin gambar langsung, gunakan Download PNG";
+      setCopyFeedback((prev) => ({
+        ok,
+        message,
+        repeat: Boolean(prev && prev.message === message && !prev.repeat),
+      }));
+      copyTimerRef.current = setTimeout(() => {
+        setCopyFeedback(null);
+      }, 2500);
+    } catch (err: unknown) {
+      setExportError(
+        err instanceof Error ? err.message : "Gagal menyalin gambar poster."
+      );
+    } finally {
+      setIsExporting(false);
+    }
   };
 
-  const handleDownload = () => {
-    if (!posterResult) return;
-    const link = document.createElement("a");
-    link.href = posterResult.url;
-    link.download = posterResult.filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+  const handleDownload = async () => {
+    if (!hasData || isExporting) return;
+    setIsExporting(true);
+    setExportError(null);
+    try {
+      const blob = await capturePosterBlob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `poster-harga-${tier}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (err: unknown) {
+      setExportError(
+        err instanceof Error ? err.message : "Gagal mendownload poster."
+      );
+    } finally {
+      setIsExporting(false);
+    }
   };
 
-  const isCopied = Boolean(
-    copyFeedback &&
-      copyFeedback.ok &&
-      posterResult &&
-      copyFeedback.forKey === posterResult.key
-  );
+  const isCopied = Boolean(copyFeedback && copyFeedback.ok);
 
   return (
     <Modal
@@ -244,12 +209,14 @@ export default function HargaPosterModal({
             <button
               type="button"
               onClick={handleCopyImage}
-              aria-disabled={!posterResult}
+              aria-disabled={!hasData || isExporting}
               className={`btn btn-secondary ${
-                !posterResult ? "opacity-50 cursor-not-allowed" : ""
+                !hasData || isExporting ? "opacity-50 cursor-not-allowed" : ""
               }`}
             >
-              {isCopied ? (
+              {isExporting ? (
+                <Loader2 className="size-4 animate-spin shrink-0" />
+              ) : isCopied ? (
                 <Check className="size-4 text-success shrink-0" />
               ) : (
                 <Copy className="size-4 shrink-0" />
@@ -259,7 +226,7 @@ export default function HargaPosterModal({
             <button
               type="button"
               onClick={handleDownload}
-              disabled={!posterResult}
+              disabled={!hasData || isExporting}
               className="btn btn-primary"
             >
               <Download className="size-4 shrink-0" />
@@ -270,7 +237,7 @@ export default function HargaPosterModal({
       }
     >
       <Modal.Body className="space-y-4">
-        {/* Controls Row: Tier + Theme + Format Options */}
+        {/* Controls Row: Tier + Theme */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
@@ -399,33 +366,31 @@ export default function HargaPosterModal({
           </label>
         </div>
 
-        {/* Poster Preview */}
-        {renderError ? (
+        {exportError && (
           <div className="notice notice-danger text-xs">
             <AlertCircle className="size-4 shrink-0" />
-            <span>{renderError}</span>
+            <span>{exportError}</span>
           </div>
-        ) : !activeDoc || brands.length === 0 ? (
+        )}
+
+        {/* Live DOM + CSS Poster Preview */}
+        {!hasData ? (
           <div className="notice notice-info text-xs">
             <AlertCircle className="size-4 shrink-0" />
             <span>Belum ada data harga untuk dirender menjadi poster.</span>
           </div>
         ) : (
-          <div className="relative rounded-xl border border-line bg-subtle p-3 max-h-[55dvh] overflow-auto">
-            {isRendering && (
-              <div className="flex items-center justify-center gap-2 py-3 text-xs text-muted">
-                <Loader2 className="size-4 animate-spin text-brand" />
-                <span>Merender poster resolusi tinggi...</span>
-              </div>
-            )}
-            {posterResult && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={posterResult.url}
-                alt={`Preview Poster Harga ${tier}`}
-                className="w-full h-auto rounded-lg border border-line/60 shadow-sm block"
-              />
-            )}
+          <div className="rounded-xl border border-line bg-subtle p-3 max-h-[55dvh] overflow-auto">
+            <HargaPosterTemplate
+              ref={posterRef}
+              tier={tier}
+              brands={brands}
+              updatedLabel={updatedLabel}
+              theme={theme}
+              deductCashback={deductCashback}
+              fullRupiah={fullRupiah}
+              selectedBrands={selectedBrands}
+            />
           </div>
         )}
       </Modal.Body>
