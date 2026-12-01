@@ -382,6 +382,8 @@ export default function LajulSidebar({
           brands={brands}
           metrics={metrics}
           tanggal={activePeriodLabel}
+          defaultBrand={selectedBrand}
+          activeView={activeView}
         />
       )}
     </>

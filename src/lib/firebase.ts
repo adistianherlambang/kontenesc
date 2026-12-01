@@ -368,9 +368,9 @@ const HISTORY_BRAND_ORDER = [
 ];
 
 // Matches branded accessory items stored under phone brands (e.g. "SAMSUNG TA 25W BLACK",
-// "XIAOMI EARPHONE TYPE C", "SAMSUNG BUDS CORE", "INFINIX XWATCH H5 PRO", "SILICONE CASE").
+// "TA SAMSUNG 25W BLACK", "XIAOMI EARPHONE TYPE C", "REDMI BUDS 6 PLAY", "INFINIX XWATCH H5 PRO").
 const ACCESSORY_RINCIAN_REGEX =
-  /\b(?:ta\.?\s*\d+\s*w|ta\b.*\b(?:type\s*c|usb|cable|kabel|mobil|adapter|adaptor|charger)|adapter|adaptor|charger|power\s*bank|powerbank|kabel|cable|buds|galaxy\s*buds|xbuds|tws|earphone|earbuds|headset|headphone|airpods|watch|xwatch|smartwatch|smart\s*band|fit\s*3|mi\s*band|silicone\s*case|kindsuit\s*case|clear\s*case|case|casing|cover|tempered\s*glass|hydrogel|anti\s*gores|antigores|screen\s*protector|holder|stylus|pencil)\b/i;
+  /\b(?:ta\.?\s*\d+\s*w|ta\b[^\n]*\b(?:\d+\s*w|type\s*c|usb|cable|kabel|mobil|adapter|adaptor|charger)|adapter|adaptor|charger|power\s*bank|powerbank|kabel|cable|buds|galaxy\s*buds|xbuds|tws|earphone|earbuds|headset|headphone|airpods|watch|xwatch|smartwatch|smart\s*band|fit\s*3|mi\s*band|silicone\s*case|kindsuit\s*case|clear\s*case|case|casing|cover|tempered\s*glass|hydrogel|anti\s*gores|antigores|screen\s*protector|holder|stylus|pencil)\b/i;
 
 export function isAccessoryTransactionRincian(rincian: string): boolean {
   return ACCESSORY_RINCIAN_REGEX.test(rincian || "");

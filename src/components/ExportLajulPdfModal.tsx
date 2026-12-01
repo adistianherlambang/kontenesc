@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import Modal from "@/components/Modal";
 import { LajulBrandDoc, LajulMetrics } from "@/lib/firebase";
+import { LajulStatusView } from "@/components/LajulSidebar";
 import { buildLajulPdf } from "@/lib/lajulPdfHelper";
 import { sortLajulBrands } from "@/lib/lajulMetricsHelper";
 
@@ -19,6 +20,8 @@ interface ExportLajulPdfModalProps {
   brands: LajulBrandDoc[];
   metrics?: LajulMetrics;
   tanggal?: string;
+  defaultBrand?: string;
+  activeView?: LajulStatusView;
 }
 
 export default function ExportLajulPdfModal({
@@ -27,13 +30,29 @@ export default function ExportLajulPdfModal({
   brands,
   metrics,
   tanggal,
+  defaultBrand = "Semua",
+  activeView = "all",
 }: ExportLajulPdfModalProps) {
-  // Empty array = "Semua Brand"
-  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
-  const [includeNoSell, setIncludeNoSell] = useState<boolean>(true);
-  const [includeKomentar, setIncludeKomentar] = useState<boolean>(true);
-
   const sortedBrands = useMemo(() => sortLajulBrands(brands), [brands]);
+
+  const initialSelectedBrands = useMemo(() => {
+    if (defaultBrand && defaultBrand !== "Semua" && defaultBrand !== "all") {
+      const matched = sortedBrands.find(
+        (b) => b.brand_key.toLowerCase() === defaultBrand.toLowerCase()
+      );
+      if (matched) return [matched.brand_key];
+    }
+    return [];
+  }, [defaultBrand, sortedBrands]);
+
+  // Empty array = "Semua Brand"
+  const [selectedBrands, setSelectedBrands] = useState<string[]>(
+    initialSelectedBrands
+  );
+  const [includeNoSell, setIncludeNoSell] = useState<boolean>(
+    activeView !== "sold"
+  );
+  const [includeKomentar, setIncludeKomentar] = useState<boolean>(true);
 
   const totalTxCount = useMemo(
     () => sortedBrands.reduce((sum, b) => sum + (b.transaksi?.length || 0), 0),
