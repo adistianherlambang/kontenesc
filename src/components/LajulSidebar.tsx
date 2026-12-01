@@ -13,14 +13,32 @@ import {
   Copy,
   FileDown,
   RefreshCw,
+  Calendar,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { LajulBrandDoc, LajulMetrics } from "@/lib/firebase";
+import {
+  formatDayLabelId,
+  formatMonthLabelId,
+  shiftDateIso,
+  shiftMonthIso,
+} from "@/lib/lajulMetricsHelper";
 import CopyLajulModal from "@/components/CopyLajulModal";
 import ExportLajulPdfModal from "@/components/ExportLajulPdfModal";
 
 export type LajulStatusView = "all" | "sold" | "nosell";
+export type HistoryFilterMode = "day" | "month";
 
 interface LajulSidebarProps {
+  filterMode: HistoryFilterMode;
+  onChangeFilterMode: (mode: HistoryFilterMode) => void;
+  selectedDate: string;
+  onSelectDate: (dateIso: string) => void;
+  selectedMonth: string;
+  onSelectMonth: (monthIso: string) => void;
+  monthDayCount?: number;
   activeView: LajulStatusView;
   onSelectView: (view: LajulStatusView) => void;
   totalBrandsCount: number;
@@ -40,6 +58,13 @@ interface LajulSidebarProps {
 }
 
 export default function LajulSidebar({
+  filterMode,
+  onChangeFilterMode,
+  selectedDate,
+  onSelectDate,
+  selectedMonth,
+  onSelectMonth,
+  monthDayCount = 0,
   activeView,
   onSelectView,
   totalBrandsCount,
@@ -81,6 +106,11 @@ export default function LajulSidebar({
     onCloseMobile();
   };
 
+  const activePeriodLabel =
+    filterMode === "day"
+      ? formatDayLabelId(selectedDate)
+      : formatMonthLabelId(selectedMonth);
+
   return (
     <>
       {isOpenMobile && (
@@ -99,7 +129,7 @@ export default function LajulSidebar({
               : "-translate-x-full max-md:pointer-events-none md:pointer-events-auto"
           }`}
       >
-        {/* Brand — matches /konten Sidebar header */}
+        {/* Brand header */}
         <div className="flex min-h-14 sm:min-h-[62px] shrink-0 items-center justify-between border-b border-line px-4 sm:px-5">
           <Link
             href="/"
@@ -111,7 +141,7 @@ export default function LajulSidebar({
               <p className="truncate text-sm font-semibold text-ink">
                 Semarang Cell
               </p>
-              <p className="truncate text-xs text-muted">Laporan Penjualan</p>
+              <p className="truncate text-xs text-muted">Riwayat Penjualan</p>
             </div>
           </Link>
           <button
@@ -125,6 +155,125 @@ export default function LajulSidebar({
         </div>
 
         <div className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
+          {/* Periode Filter: Per Hari / Per Bulan */}
+          <div className="space-y-2.5">
+            <p className="section-label">Periode</p>
+
+            <div
+              role="tablist"
+              aria-label="Mode filter periode"
+              className="grid grid-cols-2 rounded-xl border border-line bg-canvas p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={filterMode === "day"}
+                onClick={() => onChangeFilterMode("day")}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  filterMode === "day"
+                    ? "bg-subtle text-ink font-semibold"
+                    : "text-muted hover:text-ink"
+                }`}
+              >
+                <Calendar className="size-3.5 shrink-0" />
+                <span>Per Hari</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={filterMode === "month"}
+                onClick={() => onChangeFilterMode("month")}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  filterMode === "month"
+                    ? "bg-subtle text-ink font-semibold"
+                    : "text-muted hover:text-ink"
+                }`}
+              >
+                <CalendarDays className="size-3.5 shrink-0" />
+                <span>Per Bulan</span>
+              </button>
+            </div>
+
+            {filterMode === "day" ? (
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onSelectDate(shiftDateIso(selectedDate, -1))}
+                    aria-label="Hari sebelumnya"
+                    title="Hari sebelumnya"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-muted hover:bg-subtle hover:text-ink cursor-pointer"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </button>
+                  <input
+                    type="date"
+                    aria-label="Pilih tanggal"
+                    value={selectedDate}
+                    onChange={(e) => {
+                      if (e.target.value) onSelectDate(e.target.value);
+                    }}
+                    className="input h-8 min-w-0 flex-1 px-2 py-1 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onSelectDate(shiftDateIso(selectedDate, 1))}
+                    aria-label="Hari berikutnya"
+                    title="Hari berikutnya"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-muted hover:bg-subtle hover:text-ink cursor-pointer"
+                  >
+                    <ChevronRight className="size-4" />
+                  </button>
+                </div>
+                <p className="px-1 text-[11px] font-medium text-ink">
+                  {formatDayLabelId(selectedDate)}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSelectMonth(shiftMonthIso(selectedMonth, -1))
+                    }
+                    aria-label="Bulan sebelumnya"
+                    title="Bulan sebelumnya"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-muted hover:bg-subtle hover:text-ink cursor-pointer"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </button>
+                  <input
+                    type="month"
+                    aria-label="Pilih bulan"
+                    value={selectedMonth}
+                    onChange={(e) => {
+                      if (e.target.value) onSelectMonth(e.target.value);
+                    }}
+                    className="input h-8 min-w-0 flex-1 px-2 py-1 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSelectMonth(shiftMonthIso(selectedMonth, 1))
+                    }
+                    aria-label="Bulan berikutnya"
+                    title="Bulan berikutnya"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-muted hover:bg-subtle hover:text-ink cursor-pointer"
+                  >
+                    <ChevronRight className="size-4" />
+                  </button>
+                </div>
+                <p className="px-1 text-[11px] font-medium text-ink">
+                  {formatMonthLabelId(selectedMonth)}
+                  <span className="ml-1.5 font-normal text-muted">
+                    ({monthDayCount} hari)
+                  </span>
+                </p>
+              </div>
+            )}
+          </div>
+
           <nav>
             <p className="section-label">Status</p>
             <div className="space-y-1">
@@ -213,7 +362,7 @@ export default function LajulSidebar({
           </nav>
         </div>
 
-        {/* Footer — matches /konten Sidebar footer */}
+        {/* Footer */}
         <div className="shrink-0 space-y-3 border-t border-line p-3">
           {metrics && (
             <div className="px-2.5 space-y-1">
@@ -233,12 +382,12 @@ export default function LajulSidebar({
                   {metrics.total_payment}
                 </span>
               </div>
-              {tanggal && (
-                <div className="flex items-baseline justify-between">
-                  <span className="text-[11px] text-faint">Tanggal</span>
-                  <span className="text-[11px] text-muted">{tanggal}</span>
-                </div>
-              )}
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[11px] text-faint shrink-0">Periode</span>
+                <span className="text-[11px] text-muted truncate text-right">
+                  {tanggal || activePeriodLabel}
+                </span>
+              </div>
             </div>
           )}
 
@@ -280,7 +429,7 @@ export default function LajulSidebar({
           onClose={() => setIsCopyModalOpen(false)}
           brands={brands}
           metrics={metrics}
-          tanggal={tanggal}
+          tanggal={activePeriodLabel}
           defaultBrand={selectedBrand}
           activeView={activeView}
         />
@@ -292,7 +441,7 @@ export default function LajulSidebar({
           onClose={() => setIsPdfModalOpen(false)}
           brands={brands}
           metrics={metrics}
-          tanggal={tanggal}
+          tanggal={activePeriodLabel}
         />
       )}
     </>

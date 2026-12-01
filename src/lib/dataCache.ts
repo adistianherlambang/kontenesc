@@ -1,11 +1,12 @@
 import {
+  AllHistoryDoc,
   ContentItem,
-  LajulBrandDoc,
-  LajulSummary,
   StokItem,
   StokSummary,
   getContentsFromDb,
-  getLajulFromDb,
+  getHistoryByDateFromDb,
+  getHistoryByMonthFromDb,
+  getLatestHistoryDocFromDb,
   getStokFromDb,
   seedContentsToDb,
 } from "@/lib/firebase";
@@ -14,7 +15,9 @@ import { INITIAL_BRIEF_DATA } from "@/lib/initialData";
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const CACHE_KEY_CONTENTS = "semarang_cell_cache_contents_v2";
 const CACHE_KEY_STOK = "semarang_cell_cache_stok_v3";
-const CACHE_KEY_LAJUL = "semarang_cell_cache_lajul_v2";
+const CACHE_KEY_HISTORY_MONTH_PREFIX = "semarang_cell_cache_history_month_v1_";
+const CACHE_KEY_HISTORY_DAY_PREFIX = "semarang_cell_cache_history_day_v1_";
+const CACHE_KEY_HISTORY_LATEST = "semarang_cell_cache_history_latest_v1";
 
 interface CacheEntry<T> {
   timestamp: number;
@@ -24,11 +27,6 @@ interface CacheEntry<T> {
 export interface StokCachePayload {
   items: StokItem[];
   summary: StokSummary | null;
-}
-
-export interface LajulCachePayload {
-  brands: LajulBrandDoc[];
-  summary: LajulSummary | null;
 }
 
 const memoryCache = new Map<string, CacheEntry<unknown>>();
@@ -182,18 +180,69 @@ export async function fetchStokCached(
   return { ...data, fromCache };
 }
 
-export async function fetchLajulCached(
+export async function fetchHistoryMonthCached(
+  month: string,
   force = false
-): Promise<LajulCachePayload & { fromCache: boolean }> {
-  const { data, fromCache } = await fetchWithCache<LajulCachePayload>(
-    CACHE_KEY_LAJUL,
-    () => getLajulFromDb(true),
+): Promise<{ docs: AllHistoryDoc[]; fromCache: boolean }> {
+  const key = `${CACHE_KEY_HISTORY_MONTH_PREFIX}${month}`;
+  const { data, fromCache } = await fetchWithCache<AllHistoryDoc[]>(
+    key,
+    async () => {
+      const docs = await getHistoryByMonthFromDb(month);
+      // Warm per-day cache from month query so switching to a day costs 0 reads
+      docs.forEach((docItem) => {
+        writeCache(`${CACHE_KEY_HISTORY_DAY_PREFIX}${docItem.date_iso}`, docItem);
+      });
+      return docs;
+    },
     {
       force,
-      isValid: (d) => Array.isArray(d.brands) && d.brands.length > 0,
+      isValid: (d) => Array.isArray(d),
     }
   );
-  return { ...data, fromCache };
+  return { docs: data, fromCache };
+}
+
+export async function fetchHistoryDateCached(
+  dateIso: string,
+  force = false
+): Promise<{ doc: AllHistoryDoc | null; fromCache: boolean }> {
+  const monthKey = `${CACHE_KEY_HISTORY_MONTH_PREFIX}${dateIso.slice(0, 7)}`;
+
+  if (!force) {
+    const cachedMonth = readCache<AllHistoryDoc[]>(monthKey, false, (d) =>
+      Array.isArray(d)
+    );
+    if (cachedMonth !== null) {
+      const found = cachedMonth.find((item) => item.date_iso === dateIso) ?? null;
+      return { doc: found, fromCache: true };
+    }
+  }
+
+  const dayKey = `${CACHE_KEY_HISTORY_DAY_PREFIX}${dateIso}`;
+  const { data, fromCache } = await fetchWithCache<AllHistoryDoc | null>(
+    dayKey,
+    () => getHistoryByDateFromDb(dateIso),
+    {
+      force,
+      isValid: (d) => d === null || typeof d.date_iso === "string",
+    }
+  );
+  return { doc: data, fromCache };
+}
+
+export async function fetchLatestHistoryDocCached(
+  force = false
+): Promise<{ doc: AllHistoryDoc | null; fromCache: boolean }> {
+  const { data, fromCache } = await fetchWithCache<AllHistoryDoc | null>(
+    CACHE_KEY_HISTORY_LATEST,
+    () => getLatestHistoryDocFromDb(),
+    {
+      force,
+      isValid: (d) => d !== null && typeof d.date_iso === "string",
+    }
+  );
+  return { doc: data, fromCache };
 }
 
 export async function fetchContentsCached(

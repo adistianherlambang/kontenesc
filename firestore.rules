@@ -29,9 +29,9 @@ service cloud.firestore {
     // Description: Handphone inventory stock data & summary doc 'ringkasan'.
     // Permissions: Public read; client writes disabled (managed via server / Admin SDK).
     //
-    // Collection: lajul
-    // Document ID: lajulId (e.g., 'ringkasan' or report ID)
-    // Description: Sales report data (Laporan Penjualan) & summary doc 'ringkasan'.
+    // Collection: allHistory
+    // Document ID: dateIso (YYYY-MM-DD)
+    // Description: Daily sales history reports keyed by YYYY-MM-DD, managed via backend / Admin SDK.
     // Permissions: Public read; client writes disabled (managed via server / Admin SDK).
     //
     // Collection: prompt_templates
@@ -99,10 +99,10 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Koleksi lajul: Laporan penjualan & dokumen ringkasan
+    // Koleksi allHistory: Laporan riwayat penjualan harian (key YYYY-MM-DD)
     // Read: Publik untuk kebutuhan visualisasi report toko
     // Write: Hanya melalui backend / Admin SDK (ditolak untuk client SDK langsung)
-    match /lajul/{lajulId} {
+    match /allHistory/{dateIso} {
       allow read: if true;
       allow write: if false;
     }

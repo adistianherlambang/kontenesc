@@ -7,6 +7,7 @@ import {
   LajulTransaksi,
 } from "@/lib/firebase";
 import { LajulStatusView } from "@/components/LajulSidebar";
+import { sortLajulBrands } from "@/lib/lajulMetricsHelper";
 import WhatsAppCopyModal, {
   WhatsAppPickerChoice,
 } from "@/components/WhatsAppCopyModal";
@@ -22,18 +23,6 @@ interface CopyLajulModalProps {
 }
 
 type LajulFormatStyle = "rincian" | "ringkas" | "rekap";
-
-const ORDERED_BRAND_KEYS = [
-  "samsung",
-  "xiaomi",
-  "vivo",
-  "oppo",
-  "infinix",
-  "realme",
-  "tecno",
-  "nokia",
-  "acc",
-];
 
 const FORMAT_OPTIONS = [
   { id: "rincian", label: "Rincian" },
@@ -258,13 +247,7 @@ export default function CopyLajulModal({
   defaultBrand = "Semua",
   activeView = "all",
 }: CopyLajulModalProps) {
-  const sortedBrands = useMemo(() => {
-    return [...brands].sort((a, b) => {
-      const idxA = ORDERED_BRAND_KEYS.indexOf(a.brand_key.toLowerCase());
-      const idxB = ORDERED_BRAND_KEYS.indexOf(b.brand_key.toLowerCase());
-      return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
-    });
-  }, [brands]);
+  const sortedBrands = useMemo(() => sortLajulBrands(brands), [brands]);
 
   const initialBrand = useMemo(() => {
     if (defaultBrand && defaultBrand !== "Semua" && defaultBrand !== "all") {

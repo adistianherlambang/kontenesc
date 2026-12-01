@@ -1,4 +1,112 @@
-import { LajulBrandDoc, LajulMetrics } from "@/lib/firebase";
+import { AllHistoryDoc, LajulBrandDoc, LajulMetrics } from "@/lib/firebase";
+
+export const ORDERED_BRAND_KEYS = [
+  "samsung",
+  "apple",
+  "xiaomi",
+  "vivo",
+  "oppo",
+  "infinix",
+  "realme",
+  "tecno",
+  "nokia",
+  "acc",
+] as const;
+
+export function sortLajulBrands(brands: LajulBrandDoc[]): LajulBrandDoc[] {
+  return [...brands].sort((a, b) => {
+    const idxA = ORDERED_BRAND_KEYS.indexOf(
+      a.brand_key.toLowerCase() as (typeof ORDERED_BRAND_KEYS)[number]
+    );
+    const idxB = ORDERED_BRAND_KEYS.indexOf(
+      b.brand_key.toLowerCase() as (typeof ORDERED_BRAND_KEYS)[number]
+    );
+    return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+  });
+}
+
+export function getLocalDateIso(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function getLocalMonthIso(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  return `${y}-${m}`;
+}
+
+function parseIsoDateParts(dateIso: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateIso.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const dt = new Date(year, month, day, 12, 0, 0);
+  return Number.isNaN(dt.getTime()) ? null : dt;
+}
+
+export function getWeekdayNameId(dateIso: string): string {
+  const dt = parseIsoDateParts(dateIso);
+  if (!dt) return "";
+  return new Intl.DateTimeFormat("id-ID", { weekday: "long" }).format(dt);
+}
+
+export function formatDayLabelId(dateIso: string): string {
+  const dt = parseIsoDateParts(dateIso);
+  if (!dt) return dateIso;
+  return new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(dt);
+}
+
+export function formatShortDayLabelId(dateIso: string): string {
+  const dt = parseIsoDateParts(dateIso);
+  if (!dt) return dateIso;
+  return new Intl.DateTimeFormat("id-ID", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(dt);
+}
+
+export function formatMonthLabelId(monthIso: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthIso.trim());
+  if (!match) return monthIso;
+  const dt = new Date(Number(match[1]), Number(match[2]) - 1, 1, 12, 0, 0);
+  if (Number.isNaN(dt.getTime())) return monthIso;
+  return new Intl.DateTimeFormat("id-ID", {
+    month: "long",
+    year: "numeric",
+  }).format(dt);
+}
+
+export function shiftDateIso(dateIso: string, deltaDays: number): string {
+  const dt = parseIsoDateParts(dateIso);
+  if (!dt) return getLocalDateIso();
+  dt.setDate(dt.getDate() + deltaDays);
+  return getLocalDateIso(dt);
+}
+
+export function shiftMonthIso(monthIso: string, deltaMonths: number): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthIso.trim());
+  if (!match) return getLocalMonthIso();
+  const dt = new Date(Number(match[1]), Number(match[2]) - 1 + deltaMonths, 1, 12, 0, 0);
+  return getLocalMonthIso(dt);
+}
+
+export function parseFormattedMetricNumber(val: string | number | undefined): number {
+  if (val === undefined || val === null || val === "") return 0;
+  if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+  const digits = String(val).replace(/[^\d]/g, "");
+  return digits ? Number(digits) : 0;
+}
 
 export interface LajulInsightCard {
   label: string;
@@ -75,4 +183,124 @@ export function buildLajulInsightCards(
     { label: "Debit BRI", value: debitBri },
     { label: "Total Payment", value: metrics.total_payment || "0", isTotal: true },
   ];
+}
+
+export function aggregateMonthlyHistory(docs: AllHistoryDoc[]): {
+  metrics: LajulMetrics;
+  brands: LajulBrandDoc[];
+} {
+  let unitTerjual = 0;
+  let cash = 0;
+  let debit = 0;
+  let debitBca = 0;
+  let debitBri = 0;
+  let transfer = 0;
+  let transferBca = 0;
+  let transferBri = 0;
+  let totalPayment = 0;
+
+  let hasDebitBca = false;
+  let hasDebitBri = false;
+  let hasTransferBca = false;
+  let hasTransferBri = false;
+
+  const brandMap = new Map<string, LajulBrandDoc>();
+  const computedBanksFromDocs = docs.map((d) => sumBankBreakdowns(d.brands));
+
+  docs.forEach((docItem, idx) => {
+    const m = docItem.metrics;
+    const computed = computedBanksFromDocs[idx];
+
+    unitTerjual += Number(m?.unit_terjual) || 0;
+    cash += parseFormattedMetricNumber(m?.cash);
+    debit += parseFormattedMetricNumber(m?.debit);
+    transfer += parseFormattedMetricNumber(m?.transfer);
+    totalPayment += parseFormattedMetricNumber(m?.total_payment);
+
+    if (m?.debit_bca !== undefined) {
+      hasDebitBca = true;
+      debitBca += parseFormattedMetricNumber(m.debit_bca);
+    } else {
+      debitBca += computed.debitBca;
+    }
+
+    if (m?.debit_bri !== undefined) {
+      hasDebitBri = true;
+      debitBri += parseFormattedMetricNumber(m.debit_bri);
+    } else {
+      debitBri += computed.debitBri;
+    }
+
+    if (m?.transfer_bca !== undefined) {
+      hasTransferBca = true;
+      transferBca += parseFormattedMetricNumber(m.transfer_bca);
+    } else {
+      transferBca += computed.transferBca;
+    }
+
+    if (m?.transfer_bri !== undefined) {
+      hasTransferBri = true;
+      transferBri += parseFormattedMetricNumber(m.transfer_bri);
+    } else {
+      transferBri += computed.transferBri;
+    }
+
+    for (const brandDoc of docItem.brands) {
+      const key = brandDoc.brand_key.toLowerCase();
+      const existing = brandMap.get(key);
+      const dayLabel = docItem.tanggal || docItem.date_iso;
+      const incomingTx = (brandDoc.transaksi || []).map((tx) => ({
+        ...tx,
+        komentar: tx.komentar?.trim()
+          ? `${dayLabel} · ${tx.komentar}`
+          : dayLabel,
+      }));
+
+      if (!existing) {
+        brandMap.set(key, {
+          brand_key: key,
+          brand_name: brandDoc.brand_name || key.toUpperCase(),
+          tanggal: dayLabel,
+          no_sell: brandDoc.no_sell || incomingTx.length === 0,
+          total_transaksi: incomingTx.length,
+          transaksi: incomingTx,
+        });
+      } else {
+        const mergedTx = [...existing.transaksi, ...incomingTx];
+        brandMap.set(key, {
+          ...existing,
+          no_sell: mergedTx.length === 0,
+          total_transaksi: mergedTx.length,
+          transaksi: mergedTx,
+        });
+      }
+    }
+  });
+
+  // Re-number aggregated transactions sequentially per brand
+  const aggregatedBrands = sortLajulBrands(
+    Array.from(brandMap.values()).map((b) => ({
+      ...b,
+      transaksi: b.transaksi.map((tx, idx) => ({ ...tx, no: idx + 1 })),
+    }))
+  );
+
+  return {
+    metrics: {
+      unit_terjual: unitTerjual,
+      cash: formatIdNumber(cash),
+      debit: formatIdNumber(debit),
+      transfer: formatIdNumber(transfer),
+      total_payment: formatIdNumber(totalPayment),
+      ...(hasDebitBca || debitBca > 0 ? { debit_bca: formatIdNumber(debitBca) } : {}),
+      ...(hasDebitBri || debitBri > 0 ? { debit_bri: formatIdNumber(debitBri) } : {}),
+      ...(hasTransferBca || transferBca > 0
+        ? { transfer_bca: formatIdNumber(transferBca) }
+        : {}),
+      ...(hasTransferBri || transferBri > 0
+        ? { transfer_bri: formatIdNumber(transferBri) }
+        : {}),
+    },
+    brands: aggregatedBrands,
+  };
 }

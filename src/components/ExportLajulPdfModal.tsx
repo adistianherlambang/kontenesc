@@ -5,18 +5,7 @@ import { FileDown, ExternalLink, FileText, AlertCircle } from "lucide-react";
 import Modal from "@/components/Modal";
 import { LajulBrandDoc, LajulMetrics } from "@/lib/firebase";
 import { buildLajulPdf } from "@/lib/lajulPdfHelper";
-
-const ORDERED_BRAND_KEYS = [
-  "samsung",
-  "xiaomi",
-  "vivo",
-  "oppo",
-  "infinix",
-  "realme",
-  "tecno",
-  "nokia",
-  "acc",
-];
+import { sortLajulBrands } from "@/lib/lajulMetricsHelper";
 
 interface ExportLajulPdfModalProps {
   isOpen: boolean;
@@ -37,13 +26,7 @@ export default function ExportLajulPdfModal({
   const [includeNoSell, setIncludeNoSell] = useState<boolean>(true);
   const [includeKomentar, setIncludeKomentar] = useState<boolean>(true);
 
-  const sortedBrands = useMemo(() => {
-    return [...brands].sort((a, b) => {
-      const idxA = ORDERED_BRAND_KEYS.indexOf(a.brand_key.toLowerCase());
-      const idxB = ORDERED_BRAND_KEYS.indexOf(b.brand_key.toLowerCase());
-      return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
-    });
-  }, [brands]);
+  const sortedBrands = useMemo(() => sortLajulBrands(brands), [brands]);
 
   const totalTxCount = useMemo(
     () => sortedBrands.reduce((sum, b) => sum + (b.transaksi?.length || 0), 0),

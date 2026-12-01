@@ -8,10 +8,15 @@ import {
   getDocs, 
   getDocsFromServer,
   doc, 
+  getDoc,
+  getDocFromServer,
   setDoc, 
   deleteDoc, 
   writeBatch,
   query,
+  where,
+  orderBy,
+  limit,
   onSnapshot,
   Query,
   QuerySnapshot,
@@ -336,6 +341,134 @@ export interface LajulSummary {
   updated_at?: string;
 }
 
+export interface AllHistoryDoc {
+  id: string;
+  date_iso: string;
+  tanggal: string;
+  month: string;
+  total_rows: number;
+  updated_at: string;
+  metrics: LajulMetrics;
+  brands: LajulBrandDoc[];
+}
+
+export const ALL_HISTORY_COLLECTION = "allHistory";
+
+const HISTORY_BRAND_ORDER = [
+  "samsung",
+  "apple",
+  "xiaomi",
+  "vivo",
+  "oppo",
+  "infinix",
+  "realme",
+  "tecno",
+  "nokia",
+  "acc",
+];
+
+function normalizeHistoryMetrics(raw: unknown): LajulMetrics {
+  const m = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return {
+    unit_terjual: Number(m.unit_terjual) || 0,
+    cash: typeof m.cash === "string" ? m.cash : String(m.cash ?? "0"),
+    debit: typeof m.debit === "string" ? m.debit : String(m.debit ?? "0"),
+    ...(typeof m.debit_bca === "string" ? { debit_bca: m.debit_bca } : {}),
+    ...(typeof m.debit_bri === "string" ? { debit_bri: m.debit_bri } : {}),
+    transfer: typeof m.transfer === "string" ? m.transfer : String(m.transfer ?? "0"),
+    ...(typeof m.transfer_bca === "string" ? { transfer_bca: m.transfer_bca } : {}),
+    ...(typeof m.transfer_bri === "string" ? { transfer_bri: m.transfer_bri } : {}),
+    total_payment:
+      typeof m.total_payment === "string"
+        ? m.total_payment
+        : String(m.total_payment ?? "0"),
+  };
+}
+
+function normalizeHistoryBrands(
+  rawBrands: unknown,
+  tanggal: string
+): LajulBrandDoc[] {
+  if (!rawBrands || typeof rawBrands !== "object") return [];
+
+  const entries = Object.entries(rawBrands as Record<string, unknown>).map(
+    ([brandKey, val]) => {
+      const entry = (val && typeof val === "object" ? val : {}) as Record<
+        string,
+        unknown
+      >;
+      const rawTx = Array.isArray(entry.transaksi) ? entry.transaksi : [];
+      const transaksi: LajulTransaksi[] = rawTx.map((item, idx) => {
+        const tx = (item && typeof item === "object" ? item : {}) as Record<
+          string,
+          unknown
+        >;
+        return {
+          no: typeof tx.no === "number" ? tx.no : Number(tx.no) || idx + 1,
+          rincian: typeof tx.rincian === "string" ? tx.rincian : "",
+          ...(typeof tx.komentar === "string" && tx.komentar.trim()
+            ? { komentar: tx.komentar }
+            : {}),
+          user: typeof tx.user === "string" ? tx.user : "",
+          metode: typeof tx.metode === "string" ? tx.metode : "",
+          harga: Number(tx.harga) || 0,
+        };
+      });
+
+      const keyLower = brandKey.toLowerCase();
+      return {
+        brand_key: keyLower,
+        brand_name:
+          typeof entry.brand_name === "string" && entry.brand_name.trim()
+            ? entry.brand_name
+            : brandKey.toUpperCase(),
+        tanggal,
+        no_sell:
+          typeof entry.no_sell === "boolean"
+            ? entry.no_sell
+            : transaksi.length === 0,
+        total_transaksi: Number(entry.total_transaksi) || transaksi.length,
+        transaksi,
+      };
+    }
+  );
+
+  entries.sort((a, b) => {
+    const idxA = HISTORY_BRAND_ORDER.indexOf(a.brand_key);
+    const idxB = HISTORY_BRAND_ORDER.indexOf(b.brand_key);
+    return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+  });
+
+  return entries;
+}
+
+function parseAllHistorySnapshot(
+  docId: string,
+  data: Record<string, unknown>
+): AllHistoryDoc {
+  const dateIso =
+    typeof data.date_iso === "string" && data.date_iso.trim()
+      ? data.date_iso.trim()
+      : docId;
+  const tanggal =
+    typeof data.tanggal === "string" ? data.tanggal : dateIso;
+  const month =
+    typeof data.month === "string" && data.month.trim()
+      ? data.month.trim()
+      : dateIso.slice(0, 7);
+
+  return {
+    id: docId,
+    date_iso: dateIso,
+    tanggal,
+    month,
+    total_rows: Number(data.total_rows) || 0,
+    updated_at: typeof data.updated_at === "string" ? data.updated_at : "",
+    metrics: normalizeHistoryMetrics(data.metrics),
+    brands: normalizeHistoryBrands(data.brands, tanggal),
+  };
+}
+
 export async function getStokFromDb(
   throwOnError = false
 ): Promise<{ items: StokItem[]; summary: StokSummary | null }> {
@@ -418,75 +551,70 @@ export function subscribeToStok(
   );
 }
 
-export async function getLajulFromDb(
-  throwOnError = false
-): Promise<{ brands: LajulBrandDoc[]; summary: LajulSummary | null }> {
+// Fetch history documents for a specific month (YYYY-MM), sorted descending by date_iso client-side
+export async function getHistoryByMonthFromDb(
+  month: string
+): Promise<AllHistoryDoc[]> {
+  const q = query(
+    collection(db, ALL_HISTORY_COLLECTION),
+    where("month", "==", month)
+  );
+
+  let snapshot: QuerySnapshot<DocumentData>;
   try {
-    const q = query(collection(db, "lajul"));
-    const snapshot = throwOnError
-      ? await fetchCollectionReliable(q)
-      : await getDocs(q);
-    let summary: LajulSummary | null = null;
-    const brands: LajulBrandDoc[] = [];
-
-    snapshot.docs.forEach((docSnap) => {
-      if (docSnap.id === "ringkasan") {
-        summary = docSnap.data() as LajulSummary;
-      } else {
-        const d = docSnap.data();
-        brands.push({
-          brand_key: d.brand_key || docSnap.id,
-          brand_name: d.brand_name || docSnap.id,
-          tanggal: d.tanggal || "",
-          no_sell: Boolean(d.no_sell),
-          total_transaksi: Number(d.total_transaksi) || 0,
-          transaksi: Array.isArray(d.transaksi) ? d.transaksi : [],
-        });
-      }
-    });
-
-    return { brands, summary };
-  } catch (err) {
-    console.warn("Error fetching lajul:", err);
-    if (throwOnError) throw err;
-    return { brands: [], summary: null };
+    snapshot = await getDocsFromServer(q);
+  } catch {
+    snapshot = await getDocs(q);
   }
+
+  const docs = snapshot.docs.map((docSnap) =>
+    parseAllHistorySnapshot(docSnap.id, docSnap.data() as Record<string, unknown>)
+  );
+
+  docs.sort((a, b) => b.date_iso.localeCompare(a.date_iso));
+  return docs;
 }
 
-export function subscribeToLajul(
-  onUpdate: (data: { brands: LajulBrandDoc[]; summary: LajulSummary | null }) => void,
-  onError?: (error: Error) => void
-): () => void {
-  const q = query(collection(db, "lajul"));
-  return onSnapshot(
-    q,
-    { includeMetadataChanges: true },
-    (snapshot) => {
-      let summary: LajulSummary | null = null;
-      const brands: LajulBrandDoc[] = [];
+// Fetch a single day's history document by document ID (YYYY-MM-DD) — 1 document read
+export async function getHistoryByDateFromDb(
+  dateIso: string
+): Promise<AllHistoryDoc | null> {
+  const docRef = doc(db, ALL_HISTORY_COLLECTION, dateIso);
 
-      snapshot.docs.forEach((docSnap) => {
-        if (docSnap.id === "ringkasan") {
-          summary = docSnap.data() as LajulSummary;
-        } else {
-          const d = docSnap.data();
-          brands.push({
-            brand_key: d.brand_key || docSnap.id,
-            brand_name: d.brand_name || docSnap.id,
-            tanggal: d.tanggal || "",
-            no_sell: Boolean(d.no_sell),
-            total_transaksi: Number(d.total_transaksi) || 0,
-            transaksi: Array.isArray(d.transaksi) ? d.transaksi : [],
-          });
-        }
-      });
+  let docSnap;
+  try {
+    docSnap = await getDocFromServer(docRef);
+  } catch {
+    docSnap = await getDoc(docRef);
+  }
 
-      onUpdate({ brands, summary });
-    },
-    (err) => {
-      console.warn("Firestore lajul snapshot listener error:", err);
-      if (onError) onError(err);
-    }
+  if (!docSnap.exists()) return null;
+  return parseAllHistorySnapshot(
+    docSnap.id,
+    docSnap.data() as Record<string, unknown>
+  );
+}
+
+// Fetch only the most recent 1 history document (1 read) to discover latest active month
+export async function getLatestHistoryDocFromDb(): Promise<AllHistoryDoc | null> {
+  const q = query(
+    collection(db, ALL_HISTORY_COLLECTION),
+    orderBy("date_iso", "desc"),
+    limit(1)
+  );
+
+  let snapshot: QuerySnapshot<DocumentData>;
+  try {
+    snapshot = await getDocsFromServer(q);
+  } catch {
+    snapshot = await getDocs(q);
+  }
+
+  if (snapshot.empty) return null;
+  const first = snapshot.docs[0];
+  return parseAllHistorySnapshot(
+    first.id,
+    first.data() as Record<string, unknown>
   );
 }
 

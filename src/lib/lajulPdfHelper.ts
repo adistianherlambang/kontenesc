@@ -1,18 +1,6 @@
 import { jsPDF } from "jspdf";
 import { LajulBrandDoc, LajulMetrics, LajulTransaksi } from "@/lib/firebase";
-import { buildLajulInsightCards } from "@/lib/lajulMetricsHelper";
-
-const ORDERED_BRAND_KEYS = [
-  "samsung",
-  "xiaomi",
-  "vivo",
-  "oppo",
-  "infinix",
-  "realme",
-  "tecno",
-  "nokia",
-  "acc",
-];
+import { buildLajulInsightCards, sortLajulBrands } from "@/lib/lajulMetricsHelper";
 
 export interface LajulPdfOptions {
   brands: LajulBrandDoc[];
@@ -77,14 +65,6 @@ function formatTotalNumber(val: number | string | undefined): string {
   const num = Number(val);
   if (isNaN(num)) return String(val);
   return num.toLocaleString("id-ID");
-}
-
-function sortBrands(brands: LajulBrandDoc[]): LajulBrandDoc[] {
-  return [...brands].sort((a, b) => {
-    const idxA = ORDERED_BRAND_KEYS.indexOf(a.brand_key.toLowerCase());
-    const idxB = ORDERED_BRAND_KEYS.indexOf(b.brand_key.toLowerCase());
-    return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
-  });
 }
 
 export function buildLajulPdf({
@@ -366,7 +346,7 @@ export function buildLajulPdf({
     });
   };
 
-  const orderedBrands = sortBrands(brands).filter((b) => {
+  const orderedBrands = sortLajulBrands(brands).filter((b) => {
     if (!isAllBrands) return b.brand_key === selectedBrand;
     if (includeNoSell) return true;
     return !b.no_sell && (b.transaksi?.length || 0) > 0;
