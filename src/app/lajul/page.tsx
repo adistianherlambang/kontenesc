@@ -378,9 +378,6 @@ export default function LajulPage() {
                   <h2 className="text-sm sm:text-base font-bold text-[#18181B] truncate">
                     {viewTitle}
                   </h2>
-                  <p className="text-[11px] font-medium text-muted truncate">
-                    {periodBadgeLabel}
-                  </p>
                 </div>
               </div>
 
@@ -412,11 +409,10 @@ export default function LajulPage() {
                   <button
                     type="button"
                     onClick={() => setViewMode("table")}
-                    className={`p-2 sm:p-1.5 min-w-[38px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] flex items-center justify-center rounded-lg text-xs transition-colors cursor-pointer ${
-                      viewMode === "table"
-                        ? "bg-white text-[#18181B] shadow-2xs font-semibold"
-                        : "text-[#71717A] hover:text-[#18181B]"
-                    }`}
+                    className={`p-2 sm:p-1.5 min-w-[38px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] flex items-center justify-center rounded-lg text-xs transition-colors cursor-pointer ${viewMode === "table"
+                      ? "bg-white text-[#18181B] shadow-2xs font-semibold"
+                      : "text-[#71717A] hover:text-[#18181B]"
+                      }`}
                     title="Tampilan Tabel"
                     aria-label="Tampilan Tabel"
                   >
@@ -425,11 +421,10 @@ export default function LajulPage() {
                   <button
                     type="button"
                     onClick={() => setViewMode("grid")}
-                    className={`p-2 sm:p-1.5 min-w-[38px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] flex items-center justify-center rounded-lg text-xs transition-colors cursor-pointer ${
-                      viewMode === "grid"
-                        ? "bg-white text-[#18181B] shadow-2xs font-semibold"
-                        : "text-[#71717A] hover:text-[#18181B]"
-                    }`}
+                    className={`p-2 sm:p-1.5 min-w-[38px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] flex items-center justify-center rounded-lg text-xs transition-colors cursor-pointer ${viewMode === "grid"
+                      ? "bg-white text-[#18181B] shadow-2xs font-semibold"
+                      : "text-[#71717A] hover:text-[#18181B]"
+                      }`}
                     title="Tampilan Kartu"
                     aria-label="Tampilan Kartu"
                   >
@@ -444,22 +439,20 @@ export default function LajulPage() {
                   <button
                     type="button"
                     onClick={() => handleChangeFilterMode("day")}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                      filterMode === "day"
-                        ? "bg-white text-[#18181B] shadow-2xs"
-                        : "text-[#71717A]"
-                    }`}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${filterMode === "day"
+                      ? "bg-white text-[#18181B] shadow-2xs"
+                      : "text-[#71717A]"
+                      }`}
                   >
                     Hari
                   </button>
                   <button
                     type="button"
                     onClick={() => handleChangeFilterMode("month")}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                      filterMode === "month"
-                        ? "bg-white text-[#18181B] shadow-2xs"
-                        : "text-[#71717A]"
-                    }`}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${filterMode === "month"
+                      ? "bg-white text-[#18181B] shadow-2xs"
+                      : "text-[#71717A]"
+                      }`}
                   >
                     Bulan
                   </button>
@@ -503,33 +496,30 @@ export default function LajulPage() {
                 <button
                   type="button"
                   onClick={() => setActiveView("all")}
-                  className={`flex-1 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer select-none ${
-                    activeView === "all"
-                      ? "bg-[#18181B] text-white"
-                      : "bg-[#F4F4F6] text-[#71717A] active:bg-[#E4E4E7]"
-                  }`}
+                  className={`flex-1 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer select-none ${activeView === "all"
+                    ? "bg-[#18181B] text-white"
+                    : "bg-[#F4F4F6] text-[#71717A] active:bg-[#E4E4E7]"
+                    }`}
                 >
                   Semua ({sortedBrands.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveView("sold")}
-                  className={`flex-1 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer select-none ${
-                    activeView === "sold"
-                      ? "bg-emerald-600 text-white"
-                      : "bg-[#F4F4F6] text-[#71717A] active:bg-[#E4E4E7]"
-                  }`}
+                  className={`flex-1 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer select-none ${activeView === "sold"
+                    ? "bg-emerald-600 text-white"
+                    : "bg-[#F4F4F6] text-[#71717A] active:bg-[#E4E4E7]"
+                    }`}
                 >
                   Terjual ({soldBrandsCount})
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveView("nosell")}
-                  className={`flex-1 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer select-none ${
-                    activeView === "nosell"
-                      ? "bg-[#1F6FB6] text-white"
-                      : "bg-[#F4F4F6] text-[#71717A] active:bg-[#E4E4E7]"
-                  }`}
+                  className={`flex-1 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer select-none ${activeView === "nosell"
+                    ? "bg-[#1F6FB6] text-white"
+                    : "bg-[#F4F4F6] text-[#71717A] active:bg-[#E4E4E7]"
+                    }`}
                 >
                   No Sell ({noSellBrandsCount})
                 </button>
@@ -544,9 +534,8 @@ export default function LajulPage() {
                   {buildLajulInsightCards(metrics, sortedBrands).map((stat) => (
                     <div
                       key={stat.label}
-                      className={`rounded-xl border border-line bg-surface px-4 py-3 ${
-                        stat.isTotal ? "col-span-2 sm:col-span-2 lg:col-span-1" : ""
-                      }`}
+                      className={`rounded-xl border border-line bg-surface px-4 py-3 ${stat.isTotal ? "col-span-2 sm:col-span-2 lg:col-span-1" : ""
+                        }`}
                     >
                       <p className="text-[11px] font-medium text-muted">
                         {stat.label}
@@ -626,11 +615,10 @@ export default function LajulPage() {
                             {brandDoc.brand_name}
                           </span>
                           <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-lg border text-xs font-semibold shadow-2xs shrink-0 ${
-                              isNoSell
-                                ? "border-line bg-white text-faint"
-                                : "border-success/20 bg-success-soft text-success"
-                            }`}
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-lg border text-xs font-semibold shadow-2xs shrink-0 ${isNoSell
+                              ? "border-line bg-white text-faint"
+                              : "border-success/20 bg-success-soft text-success"
+                              }`}
                           >
                             {isNoSell ? "No Sell" : `${txList.length} terjual`}
                           </span>
