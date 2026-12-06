@@ -196,6 +196,7 @@ export default function StokOverviewPage() {
           isOpenMobile={isMobileSidebarOpen}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
           items={items}
+          summary={summary}
         />
 
         <main className="flex-1 min-w-0 flex flex-col h-full overflow-hidden bg-white">

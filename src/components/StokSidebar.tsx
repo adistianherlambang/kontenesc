@@ -9,11 +9,13 @@ import {
   CloudOff,
   X,
   Copy,
+  FileDown,
   RefreshCw,
 } from "lucide-react";
 import { BrandLogo, BRAND_LIST } from "@/lib/brandLogos";
-import { StokItem } from "@/lib/firebase";
+import { StokItem, StokSummary } from "@/lib/firebase";
 import CopyStokModal from "@/components/CopyStokModal";
+import ExportStokPdfModal from "@/components/ExportStokPdfModal";
 
 interface StokSidebarProps {
   activeBrand: string; // "all" or brand slug
@@ -28,6 +30,7 @@ interface StokSidebarProps {
   isOpenMobile: boolean;
   onCloseMobile: () => void;
   items?: StokItem[];
+  summary?: StokSummary | null;
 }
 
 export default function StokSidebar({
@@ -43,8 +46,10 @@ export default function StokSidebar({
   isOpenMobile,
   onCloseMobile,
   items = [],
+  summary = null,
 }: StokSidebarProps) {
   const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
+  const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
 
   return (
     <>
@@ -163,6 +168,17 @@ export default function StokSidebar({
                 <Copy className="size-4 shrink-0" />
                 <span className="truncate">Copy Stok WhatsApp</span>
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onCloseMobile();
+                  setIsPdfModalOpen(true);
+                }}
+                className="nav-item"
+              >
+                <FileDown className="size-4 shrink-0" />
+                <span className="truncate">Buat Laporan PDF</span>
+              </button>
             </div>
           </nav>
         </div>
@@ -237,6 +253,17 @@ export default function StokSidebar({
           isOpen={true}
           onClose={() => setIsCopyModalOpen(false)}
           items={items}
+          tanggal={tanggal}
+          defaultBrand={activeBrand}
+        />
+      )}
+
+      {isPdfModalOpen && (
+        <ExportStokPdfModal
+          isOpen={true}
+          onClose={() => setIsPdfModalOpen(false)}
+          items={items}
+          summary={summary}
           tanggal={tanggal}
           defaultBrand={activeBrand}
         />
